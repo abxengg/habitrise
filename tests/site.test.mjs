@@ -227,4 +227,13 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
       path === '/privacy' && page.one('main').text.includes(legal.privacy.analyticsNote) !== on && `the note about statistics ${on ? 'is missing' : 'shows while they are off'}`,
     ];
   }));
+
+  test('the team’s edit menu: only on the real site, and only while its script is in the CMS', () => everyPage(page => {
+    const on = Boolean(settings.editMenu?.script) && site === LIVE, file = 'https://app.pagescms.org/api/site-preview.js';
+    return [
+      page.all('script').filter(s => s.attrs['data-src'] === file).length !== Number(on) && `the edit menu is ${on ? 'missing' : 'there'}`,
+      page.all('script').some(s => /pagescms/.test(s.attrs.src ?? '')) && 'visitors would load the edit menu',
+      page.meta('Content-Security-Policy').includes(file) !== on && `the security policy ${on ? 'blocks' : 'allows'} the edit menu`,
+    ];
+  }));
 });
