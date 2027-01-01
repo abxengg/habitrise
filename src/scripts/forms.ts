@@ -20,15 +20,17 @@ function status(form: HTMLFormElement, text: string, kind: 'info' | 'ok' | 'err'
 // strip control characters and cap the length of anything typed into a form
 const clean = (v: string, max = 1000) => v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
 
-// phone fields (🇮🇳 +91 prefix): keep digits only; a pasted "+91 …" or leading 0 is removed
+// The same rule as the form receiver, so an address it would turn away ("name@gmail") is caught while the visitor can fix it
+const EMAIL = '[^\\s@<>"\']{1,64}@[^\\s@<>"\']{1,190}\\.[A-Za-z]{2,24}';
+
+// phone fields (🇮🇳 +91 prefix): keep the 10 digits; "+91", "91", "0", "0091" and "091" in front are removed
 function wirePhones(root: ParentNode) {
   root.querySelectorAll<HTMLInputElement>('input[data-tel]').forEach(input => {
     if (input.dataset.telWired) return;
     input.dataset.telWired = '1';
     input.addEventListener('input', () => {
-      let d = input.value.replace(/\D/g, '');
+      let d = input.value.replace(/\D/g, '').replace(/^0+/, '');
       if (d.length > 10 && d.startsWith('91')) d = d.slice(2);
-      if (d.length > 10 && d.startsWith('0')) d = d.slice(1);
       input.value = d.slice(0, 10);
     });
   });
@@ -43,6 +45,9 @@ export function wireForms() {
     if (form.dataset.wired) return; // safe to call more than once per page
     form.dataset.wired = '1';
     const d = form.dataset;
+    form.querySelectorAll<HTMLInputElement>('input[type="email"]').forEach(i => { i.pattern = EMAIL; i.title = 'name@example.com'; });
+    // spaces around an answer go away, so a name that is only spaces counts as empty
+    form.addEventListener('change', e => { const i = e.target as HTMLInputElement; if (/^(text|textarea)$/.test(i.type)) i.value = i.value.trim(); });
     const msgs: Msgs = {
       sending: d.msgSending ?? 'Sending…', success: d.msgSuccess, error: d.msgError ?? 'Something went wrong.',
       notConfigured: d.msgNotConfigured ?? 'This form is not connected yet.', redirecting: d.msgRedirecting, noPaymentLink: d.msgNoPaymentLink,
@@ -83,7 +88,7 @@ export function wireForms() {
     }));
     // preselect a plan from ?plan=student|others
     const pre = new URLSearchParams(location.search).get('plan');
-    if (pre) { const r = form.querySelector<HTMLInputElement>(`input[name="plan"][value="${pre}"]`); if (r) r.checked = true; }
+    if (pre) { const r = form.querySelector<HTMLInputElement>(`input[name="plan"][value="${CSS.escape(pre)}"]`); if (r) r.checked = true; }
     syncPlan();
     syncStudent();
 
@@ -104,7 +109,7 @@ export function wireForms() {
       try {
         const send = async (body: Record<string, string>) => {
           const res = await fetch(d.endpoint!, { method: 'POST', body: JSON.stringify({ ...body, page: location.href, submittedAt: new Date().toISOString() }) });
-          return res.json().catch(() => ({ ok: res.ok }));
+          return res.json().catch(() => ({ ok: false })); // an error page from Google is not a "saved"
         };
         let out = await send({ form: d.kind!, ...data });
         // an older form receiver that doesn't know this form yet: save it to a form it does know
