@@ -10,7 +10,7 @@ import { buildVariant } from './helpers/variant.mjs';
 
 const TOKEN = '0123456789abcdef0123456789abcdef';
 const SNIPPET = `<!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${TOKEN}"}'></script><!-- End Cloudflare Web Analytics -->`;
-const PAY = { student: 'https://pages.razorpay.com/habitrise-student', others: 'https://pages.razorpay.com/habitrise-professional' };
+const PAY = { student: 'https://razorpay.example/habitrise-student', others: 'https://razorpay.example/habitrise-professional' };
 const fillIn = ({ settings }) => {
   settings.pricing.student.paymentUrl = PAY.student;
   settings.pricing.others.paymentUrl = PAY.others;
@@ -18,9 +18,9 @@ const fillIn = ({ settings }) => {
 };
 
 const copies = [];
-after(() => copies.forEach(c => c.remove()));
-const build = env => { const copy = buildVariant(fillIn, env); copies.push(copy); assert.ok(copy.ok, copy.output); return copy; };
-const { open } = startSite(() => build().dir);
+const build = async (change, env) => { const copy = await buildVariant(change, env); copies.push(copy); assert.ok(copy.ok, copy.output); return copy; };
+const { open } = startSite(async () => (await build(fillIn)).dir);
+after(() => copies.forEach(c => c.remove())); // after the server in one of them has stopped
 
 /** Cloudflare's script, reduced to what matters here: it reports the visit. */
 const reports = [];
@@ -30,7 +30,7 @@ const cloudflare = {
     fetch('https://cloudflareinsights.com/cdn-cgi/rum', { method: 'POST', body: JSON.stringify({ token, page: location.pathname }) });` }),
   'cloudflareinsights.com': route => { reports.push(JSON.parse(route.request().postData())); return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } }); },
 };
-const razorpay = { 'pages.razorpay.com': route => route.fulfill({ contentType: 'text/html', body: '<h1>Razorpay</h1>' }) };
+const razorpay = { 'razorpay.example': route => route.fulfill({ contentType: 'text/html', body: '<h1>Razorpay</h1>' }) };
 
 /** Registers on a plan, up to pressing the last button. */
 async function registerFor(page, plan) {
@@ -88,13 +88,13 @@ describe('with the visitor statistics on', { concurrency: 4 }, () => {
     assert.ok(await page.getByText(content.legal.privacy.analyticsNote).isVisible());
   });
 
-  test('the preview copy counts nothing', () => {
-    const { dist } = build({ SITE_URL: 'https://abxengg.github.io', BASE_PATH: '/habitrise' });
+  test('the preview copy counts nothing', async () => {
+    const { dist } = await build(fillIn, { SITE_URL: 'https://abxengg.github.io', BASE_PATH: '/habitrise' });
     for (const file of readdirSync(dist, { recursive: true }).filter(f => f.endsWith('.html'))) assert.doesNotMatch(readFileSync(join(dist, file), 'utf8'), /cloudflareinsights/, file);
   });
 });
 
-test('the site still builds when the client empties every text that isn’t required', () => {
+test('the site still builds when the client empties every text that isn’t required', async () => {
   const empty = structuredClone(content);
   const clear = (fields, data) => fields.forEach(f => {
     if (!data || f.required || ['number', 'boolean'].includes(f.type)) return;
@@ -102,7 +102,5 @@ test('the site still builds when the client empties every text that isn’t requ
     data[f.name] = f.list ? data[f.name]?.map(() => '') : '';
   });
   cms.content.forEach(e => clear(e.fields, empty[e.name]));
-  const copy = buildVariant(files => Object.assign(files, empty));
-  copies.push(copy);
-  assert.ok(copy.ok, copy.output);
+  await build(files => Object.assign(files, empty));
 });
