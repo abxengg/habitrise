@@ -159,10 +159,11 @@ describe('a plan without a Razorpay link can’t be booked yet', { concurrency: 
 
   test('on the site as it is now, each plan follows its link in the CMS', async t => {
     const { page } = await open(t, '/register');
-    const panel = page.locator('#panel-habitrise');
+    const panel = page.locator('#panel-habitrise'), expected = plan => (settings.pricing[plan].paymentUrl ? open_ : soon);
+    assert.deepEqual(await button(panel), expected(await panel.locator('input[name=plan]:checked').inputValue()), 'when the page opens');
     for (const plan of ['student', 'others']) {
       await choosePlan(panel, plan);
-      assert.deepEqual(await button(panel), settings.pricing[plan].paymentUrl ? open_ : soon, plan);
+      assert.deepEqual(await button(panel), expected(plan), plan);
     }
   });
 
