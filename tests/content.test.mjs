@@ -6,7 +6,7 @@ import { describe, test } from 'node:test';
 import { allFields, cms, content, root, unknownKeys } from './helpers/cms.mjs';
 import { none, warn } from './helpers/report.mjs';
 
-const { settings, riseread, services, founder } = content;
+const { settings, register, riseread, services, founder } = content;
 const fields = allFields();
 const empty = v => v === undefined || v === null || v === '';
 const isWebAddress = v => { try { return new URL(v).protocol === 'https:'; } catch { return false; } };
@@ -107,7 +107,8 @@ describe('worth a look (these never stop a deploy)', () => {
   test('prices, dates and the brand name', t => {
     const { student, others, originalPrice } = settings.pricing;
     if (student.price > others.price || others.price > originalPrice) warn(t, `Prices: students ${student.price}, professionals ${others.price}, regular ${originalPrice}. Is that the right way round?`);
-    if (!student.paymentUrl || !others.paymentUrl) warn(t, 'No Razorpay link for every plan yet: after signing up, people read "we\'ll send your payment link on WhatsApp".');
+    const closed = [student, others].filter(p => !p.paymentUrl).map(p => p.label);
+    if (closed.length) warn(t, `No Razorpay link yet for ${closed.join(' and ')}: the button says "${register.form.soonButton}" and nobody can register for ${closed.length > 1 ? 'these plans' : 'this plan'}.`);
     if (Date.parse(riseread.startDate) < Date.now() - 864e5) warn(t, `Rise & Read started on ${riseread.startDate}. Update its dates, or close the sign-ups.`);
     for (const plan of riseread.pricing.plans) if (/free/i.test(plan.price) && !/member/i.test(plan.name)) warn(t, `Rise & Read: the free plan "${plan.name}" needs the word "member" in its name, or free seats aren't checked.`);
     for (const { where, value } of fields) if (/habit rise/i.test(JSON.stringify(value ?? '')) && typeof value === 'string') warn(t, `${where}: "Habit Rise" is written as one word, HabitRise`);

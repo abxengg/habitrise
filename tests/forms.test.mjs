@@ -1,7 +1,7 @@
 // Every form in a real Chrome, followed from the keyboard to the row in the Sheet and the email to the team.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { LAPTOP, PHONE, startSite, until } from './helpers/browser.mjs';
+import { LAPTOP, PAYMENT_PAGE, PHONE, startSite, until } from './helpers/browser.mjs';
 import { content } from './helpers/cms.mjs';
 
 const { settings, services, register, riseread } = content;
@@ -20,11 +20,16 @@ const choosePlan = (form, value) => form.locator('.s-rg-plan', { has: form.page(
 const occupation = plan => register.form[plan === 'student' ? 'occupationStudent' : 'occupationOthers'].at(-1);
 const heardFrom = register.form.sourceOptions[0];
 
+/** The Razorpay links come from the CMS and may not be there yet, so these tests bring their own. null = no link for that plan. */
+const payAt = (page, links = { student: PAYMENT_PAGE, others: PAYMENT_PAGE }) => page.locator('#panel-habitrise form').evaluate((form, { student, others }) => {
+  Object.assign(form.dataset, { payStudent: student ?? '', payOthers: others ?? '' });
+  form.dispatchEvent(new Event('change'));
+}, links);
+
 /** Fills in the 3-step registration up to (not including) the last button, or as far as the form lets it. */
 async function fillRegistration(page, plan, d = student) {
   const panel = page.locator('#panel-habitrise');
-  // whether the CMS has payment links or not, these tests stay on the page; paying is tested in golive.test.mjs
-  await panel.locator('form').evaluate(form => { delete form.dataset.payStudent; delete form.dataset.payOthers; });
+  await payAt(page);
   await choosePlan(panel, plan);
   await panel.locator('[data-next]').click();
   await panel.locator('input[name=name]').fill(d.name);
@@ -59,7 +64,7 @@ describe('registering for the 21-day challenge', { concurrency: 4 }, () => {
     assert.equal(await ticket.locator('[data-pv-out=price]').textContent(), money(settings.pricing.student));
 
     await panel.locator('[data-submit]').click();
-    assert.deepEqual(await answer(panel), ['ok', register.form.noPaymentLink]);
+    assert.deepEqual(await answer(panel), ['ok', register.form.redirecting]);
     assert.match(await ticket.getAttribute('class'), /stamped/);
     const [{ Timestamp, ...row }] = receiver.rows('Registrations');
     assert.deepEqual(row, {
@@ -134,9 +139,64 @@ describe('registering for the 21-day challenge', { concurrency: 4 }, () => {
     for (const odd of ['"]', "'><script>alert(1)</script>", 'vip', '\\']) {
       const again = await open(t, `/register?plan=${encodeURIComponent(odd)}`);
       assert.equal(await again.page.locator('#panel-habitrise input[name=plan]:checked').inputValue(), 'others', odd);
+      await payAt(again.page);
       await again.page.locator('#panel-habitrise [data-next]').click();
       assert.ok(await again.page.locator('#panel-habitrise input[name=name]').isVisible(), `the form is stuck after ?plan=${odd}`);
     }
+  });
+});
+
+describe('a plan without a Razorpay link can’t be booked yet', { concurrency: 4 }, () => {
+  /** What the button and the line below it say, and whether the button works. */
+  const button = async panel => ({
+    works: await panel.locator('[data-next]').isEnabled(),
+    says: (await panel.locator('[data-next]').innerText()).trim(),
+    below: (await panel.locator('[aria-live] p:visible').innerText()).trim(),
+  });
+  const { next, form: f } = { next: `${register.wizard.next} →`, form: register.form };
+  const open_ = { works: true, says: next, below: (f.secureNote ?? '').trim() };
+  const soon = { works: false, says: f.soonButton, below: [f.soonNote, f.soonLink].filter(Boolean).join(' ') };
+
+  test('on the site as it is now, each plan follows its link in the CMS', async t => {
+    const { page } = await open(t, '/register');
+    const panel = page.locator('#panel-habitrise');
+    for (const plan of ['student', 'others']) {
+      await choosePlan(panel, plan);
+      assert.deepEqual(await button(panel), settings.pricing[plan].paymentUrl ? open_ : soon, plan);
+    }
+  });
+
+  for (const [name, device] of Object.entries(devices)) test(`with a link for one plan only, the button follows the choice, on a ${name}`, async t => {
+    const { page, requests } = await open(t, '/register', { device });
+    const panel = page.locator('#panel-habitrise');
+    await payAt(page, { student: PAYMENT_PAGE, others: null });
+    await choosePlan(panel, 'student');
+    assert.deepEqual(await button(panel), open_);
+    await choosePlan(panel, 'others');
+    assert.deepEqual(await button(panel), soon);
+    if (f.soonLink) assert.equal(await panel.getByText(f.soonLink).getAttribute('href'), settings.contact.whatsapp);
+
+    await panel.locator('[data-next]').click({ force: true });
+    await panel.locator('input[name=plan]:checked').press('Enter');
+    assert.equal(await panel.locator('[data-step="1"]').isVisible(), false, 'the form goes on although the plan can’t be booked');
+    await panel.locator('form').evaluate(form => form.requestSubmit());
+    assert.equal(requests.length, 0);
+  });
+
+  test('going back to a plan without a link stops there', async t => {
+    const { page } = await open(t, '/register');
+    const panel = page.locator('#panel-habitrise');
+    await payAt(page, { student: PAYMENT_PAGE, others: null });
+    await choosePlan(panel, 'student');
+    await panel.locator('[data-next]').click();
+    await panel.locator('[data-back]').click();
+    await choosePlan(panel, 'others');
+    assert.deepEqual(await button(panel), soon);
+  });
+
+  test('Rise & Read has no payment step, so its seats can always be reserved', async t => {
+    const { page } = await open(t, '/register?program=riseread');
+    assert.ok(await page.locator('#panel-riseread button[type=submit]').isEnabled());
   });
 });
 

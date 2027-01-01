@@ -57,6 +57,10 @@
   "contact": {
     "email": "manimitit@gmail.com",
     "whatsapp": "https://wa.me/918695866684",
+    "languages": [
+      "English",
+      "Tamil"
+    ],
     "whatsappLabel": "Chat on WhatsApp",
     "instagramLabel": "HabitRise on Instagram",
     "linkedinLabel": "Mani on LinkedIn",
@@ -104,7 +108,8 @@
     "buttonHref": "/register",
     "menuLabel": "Open menu",
     "tabJoin": "Join",
-    "skipLabel": "Skip to content"
+    "skipLabel": "Skip to content",
+    "homeLabel": "home"
   },
   "footer": {
     "columns": [
@@ -232,6 +237,9 @@
     "tag": "Error 404",
     "bubble": "Zzz… five more minutes…",
     "awake": "Okay, okay, I'm up! Streak saved. Now let's find a real page.",
+    "ring": "RIIING!",
+    "buzz": "BZZT!",
+    "comicLabel": "Comic: the zero in 404 is an alarm clock fast asleep",
     "heading": "This page hit snooze.",
     "text": "The page you're looking for doesn't exist or has moved. Missing one page is fine. What counts is showing up tomorrow.",
     "button": "Back to HabitRise",

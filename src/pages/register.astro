@@ -1,6 +1,7 @@
 ---
 // Join: two program tabs, each a rectangular ticket with a live stub that fills in as people type.
-//   • 21-Day HabitRise Challenge: 3-step form (plan → about you → contact) → Google Sheet → Razorpay link
+//   • 21-Day HabitRise Challenge: 3-step form (plan → about you → contact) → Google Sheet → Razorpay link.
+//     A plan without a Razorpay link in the CMS can't be booked yet: its button is off and says "Stay tuned!".
 //   • Rise & Read 2027: plan + details → Google Sheet ("Rise & Read" tab)
 // Open a tab directly with /register?program=riseread (or #rise-and-read).
 // Copy: register.json (HabitRise tab), riseread.json → join/pricing/final (Rise & Read tab); prices: settings.json.
@@ -11,7 +12,7 @@ import Footer from '../components/streak/Footer.astro';
 import { streakFonts } from '../components/streak/fonts';
 import Phone from '../components/streak/Phone.astro';
 import '../styles/streak.css';
-import { register as c, riseread as rr, settings, founder, t, rich, money } from '../lib/content';
+import { register as c, riseread as rr, settings, founder, t, rich, money, href } from '../lib/content';
 
 const pr = settings.pricing;
 const f = c.form;
@@ -23,6 +24,9 @@ const pg = c.programs;
 const rj = rr.join;
 const rf = rr.final;
 const iamOf = (name: string) => (/student/i.test(name) ? rf.iAmOptions[0] : /professional/i.test(name) ? rf.iAmOptions[1] : '');
+const canBook = (plan: { paymentUrl?: string }) => t(plan.paymentUrl).startsWith('https://');
+const firstPlan = !canBook(pr.others) && canBook(pr.student) ? 'student' : 'others'; // the plan chosen at the start
+const open = canBook(pr[firstPlan]);
 const site = Astro.site!;
 const abs = (p: string) => new URL(u(p), site).href;
 const plans = [
@@ -37,7 +41,7 @@ const jsonLd = [
     description: t(c.seo.description),
     provider: { '@id': abs('/') + '#org' },
     inLanguage: 'en-IN',
-    offers: plans.map(pl => ({ '@type': 'Offer', category: pl.label, price: pl.price, priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: abs('/register') })),
+    offers: plans.map(pl => ({ '@type': 'Offer', category: pl.label, price: pl.price, priceCurrency: 'INR', url: abs('/register'), ...(canBook(pl) && { availability: 'https://schema.org/InStock' }) })),
     hasCourseInstance: {
       '@type': 'CourseInstance', courseMode: 'Online', courseWorkload: 'PT45M',
       courseSchedule: { '@type': 'Schedule', repeatFrequency: 'Daily', repeatCount: 21, startTime: '06:00' },
@@ -80,7 +84,7 @@ const jsonLd = [
           <form class="s-form s-wz-form"
             data-hr-form data-kind="register" data-endpoint={settings.forms.endpoint}
             data-pay-student={pr.student.paymentUrl} data-pay-others={pr.others.paymentUrl}
-            data-msg-sending={f.sending} data-msg-redirecting={f.redirecting} data-msg-no-payment-link={f.noPaymentLink}
+            data-msg-sending={f.sending} data-msg-redirecting={f.redirecting}
             data-msg-error={f.error} data-msg-not-configured={f.notConfigured}
             data-step-of={w.stepOf} novalidate>
 
@@ -99,7 +103,7 @@ const jsonLd = [
               <div class="s-rg-plans">
                 {plans.map(pl => (
                   <label class="s-rg-plan">
-                    <input type="radio" name="plan" value={pl.id} required checked={pl.id === 'others'} data-label={pl.label} data-price={money(pl.price)} />
+                    <input type="radio" name="plan" value={pl.id} required checked={pl.id === firstPlan} data-label={pl.label} data-price={money(pl.price)} />
                     <span class="s-rg-plan-tag">{pl.tag}</span>
                     <span class="s-rg-plan-name">{pl.label}</span>
                     <span class="s-rg-plan-price"><b>{money(pl.price)}</b><s>{money(pr.originalPrice)}</s></span>
@@ -147,11 +151,14 @@ const jsonLd = [
             <div class="s-wz-nav">
               <button type="button" class="s-btn s-btn-line" data-back hidden>← {w.back}</button>
               <span class="s-wz-count" data-count>{t(w.stepOf).replace('{n}', '1').replace('{total}', String(steps.length))}</span>
-              <button type="button" class="s-btn s-btn-dark" data-next>{w.next} →</button>
+              <button type="button" class="s-btn s-btn-dark" data-next disabled={!open}><span data-when="open" hidden={!open}>{w.next} →</span><span data-when="soon" hidden={open}>{f.soonButton}</span></button>
               <button type="submit" class="s-btn s-btn-sun" data-submit hidden>{f.submit} →</button>
             </div>
             <p class="s-form-status" data-status hidden role="status" aria-live="polite"></p>
-            <p class="s-rg-secure">{f.secureNote}</p>
+            <div aria-live="polite">
+              <p class="s-rg-secure" data-when="open" hidden={!open}>{f.secureNote}</p>
+              <p class="s-rg-secure" data-when="soon" hidden={open}>{f.soonNote} {f.soonLink && <a href={href(settings.contact.whatsapp)} target="_blank" rel="noopener">{f.soonLink}</a>}</p>
+            </div>
           </form>
 
           <!-- live ticket: fills in as people type -->
@@ -253,7 +260,7 @@ const jsonLd = [
   <Footer />
 
   <script>
-    import { wireForms } from '../scripts/forms';
+    import { wireForms, payLink } from '../scripts/forms';
     wireForms();
 
     // program tabs (HabitRise / Rise & Read); ?program=riseread or #rise-and-read opens the second one
@@ -316,6 +323,15 @@ const jsonLd = [
       const count = form.querySelector<HTMLElement>('[data-count]')!;
       const preview = document.querySelector<HTMLElement>('[data-preview]');
       let cur = 0;
+
+      // a plan without a Razorpay link can't be booked yet: the button is off and everything marked "soon" shows instead
+      const syncOpen = () => {
+        const open = !!payLink(form);
+        next.disabled = !open;
+        form.querySelectorAll<HTMLElement>('[data-when]').forEach(el => (el.hidden = (el.dataset.when === 'open') !== open));
+      };
+      form.addEventListener('change', syncOpen);
+      syncOpen();
 
       const show = (i: number, focus = true) => {
         cur = i;

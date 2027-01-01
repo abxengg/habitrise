@@ -14,9 +14,9 @@ const nf = settings.notFound;
   <Header />
   <main id="main" tabindex="-1" class="nf">
     <div class="s-wrap nf-grid">
-      <figure class="nf-panel" aria-label="Comic: the zero in 404 is an alarm clock fast asleep">
-        <span class="nf-boom nf-boom-a" aria-hidden="true">RIIING!</span>
-        <span class="nf-boom nf-boom-b" aria-hidden="true">BZZT!</span>
+      <figure class="nf-panel" aria-label={nf.comicLabel}>
+        <span class="nf-boom nf-boom-a" aria-hidden="true">{nf.ring}</span>
+        <span class="nf-boom nf-boom-b" aria-hidden="true">{nf.buzz}</span>
         <p class="nf-bubble" data-bubble data-awake={nf.awake} aria-live="polite">{nf.bubble}</p>
         <div class="nf-code">
           <span class="nf-4" aria-hidden="true">4</span>

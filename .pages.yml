@@ -64,7 +64,7 @@ content:
               - { name: label, label: Plan name, type: string }
               - { name: price, label: Price, type: number, required: true, options: { min: 0 } }
               - { name: note, label: Short note, type: text }
-              - { name: paymentUrl, label: Razorpay payment link, type: string, description: "After the form is submitted, students are sent here. Leave empty to show the 'we'll WhatsApp you' message." }
+              - { name: paymentUrl, label: Razorpay payment link, type: string, description: "Students pay here after the form. While this is empty, their button is off and says 'Stay tuned!' (text: Pricing & Register page → Registration form). Use a Razorpay Payment Page; a Payment Link works for one customer only." }
           - name: others
             label: Professionals plan
             type: object
@@ -72,7 +72,7 @@ content:
               - { name: label, label: Plan name, type: string }
               - { name: price, label: Price, type: number, required: true, options: { min: 0 } }
               - { name: note, label: Short note, type: text }
-              - { name: paymentUrl, label: Razorpay payment link, type: string, description: "Professionals are sent here after the form." }
+              - { name: paymentUrl, label: Razorpay payment link, type: string, description: "Professionals pay here after the form. While this is empty, their button is off and says 'Stay tuned!'." }
           - { name: includes, label: What's included (list), type: string, list: true }
       - name: forms
         label: Forms
@@ -109,6 +109,7 @@ content:
         fields:
           - { name: email, label: Email, type: string }
           - { name: whatsapp, label: WhatsApp link, type: string, description: "Format: https://wa.me/91XXXXXXXXXX" }
+          - { name: languages, label: Languages you answer in (for Google), type: string, list: true }
           - { name: whatsappLabel, label: WhatsApp button label (for screen readers), type: string, required: true }
           - { name: instagramLabel, label: Instagram button label (for screen readers), type: string, required: true }
           - { name: linkedinLabel, label: LinkedIn button label (for screen readers), type: string, required: true }
@@ -141,6 +142,7 @@ content:
           - { name: menuLabel, label: Phone menu label (screen readers), type: string, required: true }
           - { name: tabJoin, label: Join button in the phone tab bar, type: string, required: true }
           - { name: skipLabel, label: "'Skip to content' link (for keyboard users)", type: string, required: true }
+          - { name: homeLabel, label: "Logo, for screen readers: HabitRise, …", type: string, required: true }
       - name: footer
         label: Footer
         type: object
@@ -208,6 +210,9 @@ content:
           - { name: tag, label: Tag, type: string }
           - { name: bubble, label: Sleeping clock's speech bubble, type: string }
           - { name: awake, label: Bubble after the clock is tapped, type: string }
+          - { name: ring, label: First sound when the clock wakes, type: string }
+          - { name: buzz, label: Second sound when the clock wakes, type: string }
+          - { name: comicLabel, label: What the comic shows (for screen readers), type: string, required: true }
           - { name: heading, label: Heading, type: string, required: true }
           - { name: text, label: Paragraph, type: text }
           - { name: button, label: Button text, type: string, required: true }
@@ -416,6 +421,7 @@ content:
       - { name: shortName, label: Short name, type: string }
       - { name: role, label: Role line, type: string }
       - { name: jobTitle, label: Job title (for Google), type: string }
+      - { name: topics, label: Topics the founder knows about (for Google), type: string, list: true }
       - name: photos
         label: Photos
         type: object
@@ -709,7 +715,9 @@ content:
           - { name: submit, label: Button text, type: string, required: true }
           - { name: sending, label: While saving, type: string, required: true }
           - { name: redirecting, label: While going to payment, type: string, required: true }
-          - { name: noPaymentLink, label: Message when no Razorpay link is set, type: text }
+          - { name: soonButton, label: Button while a plan has no Razorpay link yet, type: string, required: true }
+          - { name: soonNote, label: Line under that button, type: text }
+          - { name: soonLink, label: Link after that line (opens WhatsApp), type: string }
           - { name: error, label: Error message, type: text, required: true }
           - { name: notConfigured, label: Message before the form is connected, type: text, required: true }
           - { name: secureNote, label: Security note, type: string }
