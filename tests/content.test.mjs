@@ -24,6 +24,14 @@ describe('the CMS form and the content files fit together', () => {
     ]));
   });
 
+  test('each save says who changed which file, the way the admin dashboard looks for it', () => {
+    for (const [action, message] of Object.entries(cms.settings.commit.templates)) {
+      assert.match(message, action === 'rename' ? /\{oldPath\}.*\{newPath\}/ : /\{path\}/, action);
+      assert.match(message, /^\{userName\} .*\(via Pages CMS\)$/, action);
+      assert.doesNotMatch(message, /email/i, 'this repository is public');
+    }
+  });
+
   test('every value has the right kind', () => {
     const fits = (type, v) => (type === 'number' ? Number.isFinite(v) : type === 'boolean' ? typeof v === 'boolean' : type === 'object' ? typeof v === 'object' && !Array.isArray(v) : typeof v === 'string');
     none(fields.filter(({ field, value }) => !empty(value) && !(field.list ? Array.isArray(value) && value.every(v => fits(field.type, v)) : fits(field.type, value)))

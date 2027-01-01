@@ -321,7 +321,7 @@ GitHub doesn't allow business sites on Pages long term, and old links use redire
 | Who signed up, and where did they come from? | The Google Sheet. The **Page** column keeps the full address, so a link like `habitrise.in/register?utm_source=instagram` shows which post worked |
 | Whose sign-up didn't go through? | The **Not saved** tab: when, which form, why. Plus an email with the details when the Sheet couldn't be written |
 | Is the site up, and can it take sign-ups? | The **Health check** looks every 3 hours. If something is wrong it opens an issue in this repo, GitHub emails the person in the repo variable `ALERT_TO`, and it closes the issue once all is well |
-| Who changed which text, and when? | The commits: "Mani changed home.json (via Pages CMS)". Names only, because this repository is public |
+| Who changed which text, and when? | The commits: "Mani changed src/content/home.json (via Pages CMS)". Names only, because this repository is public |
 | Who published what, and when? | The [release tags](https://github.com/abxengg/habitrise/tags), and repo page → **Deployments** |
 | Which release is live? | The bottom of any page's source: `data-version` on the `<footer>` |
 | Who has access? | GitHub (Settings → Collaborators), Pages CMS (Collaborators), the Google Sheet (Share), Cloudflare (Manage account → Members). Worth a look every few months |
