@@ -31,9 +31,9 @@ settings:
       delete: "{userName} removed {path} (via Pages CMS)"
       rename: "{userName} renamed {oldPath} to {newPath} (via Pages CMS)"
 
-  # The address behind "Open page" in the editor. Change it to https://habitrise.in once the domain points to Cloudflare.
+  # The address behind "Open page" in the editor and "Edit this page" on the site.
   site:
-    url: https://habitrise.theabx.workers.dev
+    url: https://habitrise.in
 
 media:
   input: public/img

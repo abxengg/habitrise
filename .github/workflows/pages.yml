@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 10
     environment: # keeps the history of every publish: repo page → Deployments
       name: habitrise.in
-      url: ${{ steps.publish.outputs.url || 'https://habitrise.in' }}
+      url: https://habitrise.in
     steps:
       - name: Is Cloudflare connected?
         env:
@@ -61,7 +61,6 @@ jobs:
           (cd dist && sha256sum --check --strict --quiet ../dist.sha256)
           [ "$(find dist -type f | wc -l)" = "$(wc -l < dist.sha256)" ] || { echo "::error::There are more files than were tested."; exit 1; }
       - name: Publish
-        id: publish
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -74,16 +73,13 @@ jobs:
             [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::The Cloudflare token must be valid and see exactly one account (Account Settings: Read)."; exit 1; }
             export CLOUDFLARE_ACCOUNT_ID
           fi
-          npx wrangler deploy | tee deploy.log
-          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n1 || true) # none once workers.dev is switched off; then habitrise.in is checked
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "### Published ${{ needs.test.outputs.version }} to Cloudflare ${url:+($url)}" >> "$GITHUB_STEP_SUMMARY"
+          npx wrangler deploy
+          echo "### Published ${{ needs.test.outputs.version }} to https://habitrise.in" >> "$GITHUB_STEP_SUMMARY"
       - name: Check that it is really there
         env:
-          URL: ${{ steps.publish.outputs.url }}
           VERSION: ${{ needs.test.outputs.version }}
         shell: bash
-        run: node scripts/health.mjs "$URL" "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/health.mjs https://habitrise.in "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
 
   version:
     name: Release version (patch + 1)

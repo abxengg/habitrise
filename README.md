@@ -6,7 +6,7 @@
 
 **Build the system.** The website for the 21-day 6 AM habit challenge.
 
-[Live site](https://habitrise.theabx.workers.dev) · [Edit content](https://app.pagescms.org/github/abxengg/habitrise/main) · [Releases](https://github.com/abxengg/habitrise/tags)
+[Live site](https://habitrise.in) · [Edit content](https://app.pagescms.org/github/abxengg/habitrise/main) · [Releases](https://github.com/abxengg/habitrise/tags)
 
 </div>
 
@@ -122,8 +122,8 @@ CMS. Things that are only worth improving are listed there too, but don't stop a
 Every deploy is a **release**:
 
 1. The site is built and [every test](#tests) runs.
-2. Exactly the files that were tested go to **Cloudflare**, using the repo secret `CLOUDFLARE_API_TOKEN`. Until habitrise.in
-   points there, the site is at <https://habitrise.theabx.workers.dev>, which is hidden from Google.
+2. Exactly the files that were tested go to **Cloudflare** ([habitrise.in](https://habitrise.in)), using the repo secret
+   `CLOUDFLARE_API_TOKEN` (account permissions *Workers Scripts: Edit* and *Account Settings: Read*).
 3. `package.json` moves to the next patch version (1.0.5 → 1.0.6 …), committed as **"Release vX.Y.Z"**.
 4. That commit is tagged `vX.Y.Z`. The tag message says who deployed and lists every change it published.
 
@@ -292,36 +292,24 @@ Lighthouse (phone), 1 January 2027: performance 99, accessibility 100, best prac
 
 ---
 
-## Going live on habitrise.in
+## The domain habitrise.in
 
-The previous site is on **Vercel** and its sign-up server is on Render, so moving the domain doesn't stop that server.
+| What | Where |
+|---|---|
+| Bought and renewed at | Hostinger |
+| DNS records | Cloudflare, in the account that runs the site. At Hostinger, the domain's nameservers are `margo.ns.cloudflare.com` and `martha.ns.cloudflare.com` |
+| Email `…@habitrise.in` | Hostinger. Nine DNS records belong to it: two `MX`, two `TXT` (SPF and `_dmarc`), three `hostingermail-…._domainkey`, `autoconfig` and `autodiscover`. Without them email stops, so never delete them, and leave their proxy (the orange cloud) off |
+| `habitrise.in` | Workers → `habitrise` → Settings → Domains & Routes |
+| `www.habitrise.in` | Rules → Redirect Rules: everything goes to `habitrise.in` (301) |
+| Settings that matter | *Always Use HTTPS* on, TLS 1.2 or newer, and *Email Address Obfuscation* **off**, because it would change the tested pages |
 
-**Before**
+The same release is also at <https://habitrise.theabx.workers.dev>, which is hidden from Google.
 
-1. Export the member list and finish pending payments in the old system.
-2. Cloudflare: create a token with the account permissions *Workers Scripts: Edit* and *Account Settings: Read*. Save it in
-   this repo as the secret `CLOUDFLARE_API_TOKEN` (Settings → Secrets and variables → Actions).
-3. Press **Redeploy site** and check the `workers.dev` address in the run's summary.
+**Back to the previous site.** It is still on Vercel. Remove `habitrise.in` from the Worker, then add two DNS records without
+proxy: `A habitrise.in 216.198.79.1` and `CNAME www 2f5749a505da7d80.vercel-dns-017.com`.
 
-**Switch**
-
-4. Cloudflare → **Add a domain** → `habitrise.in`. Compare the DNS records it finds with the ones at the current provider,
-   above all **MX** and **TXT** if anyone uses an `@habitrise.in` email. Turn off DNSSEC at the registrar if it's on.
-5. At the registrar, replace the nameservers with the two Cloudflare gives you. Usually minutes, sometimes a day.
-6. When the domain is active: delete the old A/CNAME records for `habitrise.in` and `www`. Then open Workers → `habitrise` →
-   Settings → Domains & Routes → Add → Custom domain → `habitrise.in`.
-7. `www`: Cloudflare → Rules → Redirect Rules → template **Redirect from WWW to root** (301), with a proxied `www` record.
-
-**After**
-
-8. Check `/`, `/join` (goes to `/register`), a test registration and the phone layout. In `.pages.yml`, change
-   `settings` → `site` → `url` to `https://habitrise.in`, so **Open page** and **Edit this page** work there, and in the
-   admin dashboard `siteUrl` at the top of `src/Code.gs`. Also the **Live site** link at the top of this README.
-9. Visitor statistics: Cloudflare → **Web Analytics** → Add a site → `habitrise.in`. Under **Manage site** choose *Enable with
-   JS Snippet installation* and copy the snippet. Paste it in the CMS (*Site settings → Visitor statistics*), Save, Redeploy.
-10. Google Search Console: add `habitrise.in` as a **Domain** property (one TXT record), submit
-   `https://habitrise.in/sitemap.xml`, and ask for indexing of the home page, `/register` and `/rise-and-read`.
-11. Leave the Vercel project in place for a few weeks. To undo the switch, put the old nameservers back.
+**Google Search Console:** add `habitrise.in` as a **Domain** property (one TXT record), submit `https://habitrise.in/sitemap.xml`,
+and ask for indexing of the home page, `/register` and `/rise-and-read`.
 
 ---
 
@@ -329,7 +317,7 @@ The previous site is on **Vercel** and its sign-up server is on Render, so movin
 
 | Question | Where to look |
 |---|---|
-| How many people visit, from where, and how fast is it? | Cloudflare → **Web Analytics**. Free, no cookies. Off until the snippet is in *Site settings → Visitor statistics*; the Privacy page then says so by itself |
+| How many people visit, from where, and how fast is it? | Cloudflare → **Web Analytics**. Free, no cookies. Switched on by the token in *Site settings → Visitor statistics*; the Privacy page then says so by itself |
 | Who signed up, and where did they come from? | The Google Sheet. The **Page** column keeps the full address, so a link like `habitrise.in/register?utm_source=instagram` shows which post worked |
 | Whose sign-up didn't go through? | The **Not saved** tab: when, which form, why. Plus an email with the details when the Sheet couldn't be written |
 | Is the site up, and can it take sign-ups? | The **Health check** looks every 3 hours. If something is wrong it opens an issue in this repo, GitHub emails the person in the repo variable `ALERT_TO`, and it closes the issue once all is well |
@@ -426,8 +414,8 @@ stay out of Google and count no visits.
 - [ ] Founder to review the story text (👤 Founder in the CMS)
 - [ ] Rise & Read: after 1 January 2027, update the start date and the "before 1 January" and "January cohort" texts, or close sign-ups
 - [ ] Newsletter: it says "coming soon" and collects addresses. Before the first letter, choose who sends it and how people unsubscribe
-- [ ] Visitor statistics: paste the Cloudflare snippet (Site settings → Visitor statistics), then Redeploy
-- [ ] Follow **Going live on habitrise.in** above
+- [x] habitrise.in shows the new site, with visitor statistics
+- [ ] Google Search Console: see [The domain habitrise.in](#the-domain-habitrisein)
 
 ---
 
