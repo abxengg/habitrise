@@ -1,9 +1,15 @@
-name: Deploy to GitHub Pages
+name: Deploy the website
 # The site goes live ONLY when someone presses "Redeploy site" in Pages CMS (or runs this workflow by
 # hand from the Actions tab). Saving in the CMS just stores the change; edits pile up until Redeploy.
 # Each deploy is a release: package.json gets the next patch version (1.0.1 → 1.0.2 …), committed as
 # "Release vX.Y.Z" and tagged; the tag message lists every change since the previous version. A Redeploy with no new changes adds no version.
 # For a bigger jump (v1.1.0, v2.0.0), push that tag by hand; the count continues from there.
+#
+# Two copies go out each time:
+#   live     habitrise.in on Cloudflare. Needs the repo secret CLOUDFLARE_API_TOKEN (account permissions
+#            Workers Scripts: Edit and Account Settings: Read). Skipped with a note until the secret is there.
+#   preview  https://abxengg.github.io/habitrise/ on GitHub Pages, hidden from Google.
+# To serve habitrise.in from GitHub Pages instead, set the repo variables SITE_URL=https://habitrise.in and BASE_PATH=/
 
 on:
   workflow_dispatch:
@@ -23,7 +29,62 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  live:
+    name: habitrise.in (Cloudflare)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }} # only if the token can see several accounts
+    steps:
+      - name: Is Cloudflare set up?
+        id: cloudflare
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"; else
+            echo "::notice::Only the preview was updated. Add the CLOUDFLARE_API_TOKEN secret to publish habitrise.in."; fi
+      - uses: actions/checkout@v4
+        if: steps.cloudflare.outputs.ready
+        with:
+          fetch-depth: 0 # the sitemap's dates and the version number come from git
+      - name: Work out this release's version (shown in the footer)
+        if: steps.cloudflare.outputs.ready
+        run: |
+          tagged=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)
+          if [ -n "$tagged" ]; then v="$tagged"; else
+            last=$(git tag --list 'v*.*.*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)
+            IFS=. read -r major minor patch <<< "${last:-v1.0.0}"
+            v="${major}.${minor}.$((patch + 1))"
+          fi
+          echo "SITE_VERSION=$v" >> "$GITHUB_ENV"
+          echo "Building $v"
+      - uses: actions/setup-node@v4
+        if: steps.cloudflare.outputs.ready
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.cloudflare.outputs.ready
+        run: npm ci && npm run build
+      - name: Publish
+        if: steps.cloudflare.outputs.ready
+        run: |
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            CLOUDFLARE_ACCOUNT_ID=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts \
+              | jq -r 'if (.result // [] | length) == 1 then .result[0].id else "" end')
+            [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::The Cloudflare token must be valid and see exactly one account (Account Settings: Read)."; exit 1; }
+            export CLOUDFLARE_ACCOUNT_ID
+          fi
+          npx --yes wrangler@4.173.1 deploy | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n1)
+          echo "### Published $SITE_VERSION to Cloudflare ${url:+($url)}" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        env:
+          WRANGLER_SEND_METRICS: "false"
+
   build:
+    name: Preview build
+    needs: live
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,11 +105,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Build for https://abxengg.github.io/habitrise/
+      - name: Build the preview
         run: npm run build
         env:
-          SITE_URL: https://abxengg.github.io
-          BASE_PATH: /habitrise
+          SITE_URL: ${{ vars.SITE_URL || 'https://abxengg.github.io' }}
+          BASE_PATH: ${{ vars.BASE_PATH || '/habitrise' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

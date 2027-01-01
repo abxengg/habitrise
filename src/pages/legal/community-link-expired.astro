@@ -1,0 +1,30 @@
+---
+// Where the previous sign-up system sends people whose 48-hour Skool link has run out (its emails are still out there).
+// Text: Site settings → "Community link expired" page. Not in Google or the menu.
+import Shell from '../../layouts/Shell.astro';
+import Header from '../../components/streak/Header.astro';
+import Footer from '../../components/streak/Footer.astro';
+import { streakFonts } from '../../components/streak/fonts';
+import '../../styles/streak.css';
+import { settings, t, href } from '../../lib/content';
+const c = settings.linkExpired;
+---
+<Shell fonts={streakFonts} title={c.heading} description={c.text} noindex>
+  <Header />
+  <main id="main" tabindex="-1">
+    <section class="s-hero s-legal-hero">
+      <div class="s-wrap">
+        <div class="s-head">
+          <span class="s-eyebrow">{c.tag}</span>
+          <h1>{c.heading}</h1>
+          <p>{t(c.text)}</p>
+          <div class="s-hero-ctas">
+            <a class="s-btn s-btn-sun" href={href(settings.contact.whatsapp)} target="_blank" rel="noopener">{c.whatsappButton}</a>
+            <a class="s-btn s-btn-line" href={`mailto:${settings.contact.email}`}>{c.emailButton}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Shell>

@@ -77,5 +77,10 @@
       "title": "Talks & workshops",
       "text": "Sessions for colleges and teams on habits, purpose and leadership."
     }
-  ]
+  ],
+  "photos": {
+    "about": "/img/founder-about.webp",
+    "home": "/img/founder-sitting.webp",
+    "live": "/img/founder-hero.webp"
+  }
 }

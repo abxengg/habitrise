@@ -1,22 +1,32 @@
-// /sitemap.xml — every public page, with the site's base path (works on habitrise.in and GitHub Pages).
+// /sitemap.xml — every public page with the date its content last changed (from git).
+// Google uses lastmod only when it's honest, and ignores priority and changefreq, so those aren't here.
 import type { APIRoute } from 'astro';
+import { execFileSync } from 'node:child_process';
 import { u } from '../lib/url';
 
-const pages = [
-  { path: '/', priority: '1.0', freq: 'weekly' },
-  { path: '/register', priority: '0.9', freq: 'weekly' },
-  { path: '/services', priority: '0.8', freq: 'monthly' },
-  { path: '/rise-and-read', priority: '0.9', freq: 'weekly' },
-  { path: '/about', priority: '0.7', freq: 'monthly' },
-  { path: '/privacy', priority: '0.3', freq: 'yearly' },
-  { path: '/terms', priority: '0.3', freq: 'yearly' },
-];
+const pages = {
+  '/': ['src/content/home.json', 'src/pages/index.astro'],
+  '/register': ['src/content/register.json', 'src/pages/register.astro'],
+  '/rise-and-read': ['src/content/riseread.json', 'src/pages/rise-and-read.astro'],
+  '/services': ['src/content/services.json', 'src/pages/services.astro'],
+  '/about': ['src/content/about.json', 'src/content/founder.json', 'src/pages/about.astro'],
+  '/privacy': ['src/content/legal.json'],
+  '/terms': ['src/content/legal.json'],
+};
+
+// No date at all is better than a wrong one, e.g. when the build has no git history.
+const lastChange = (files: string[]) => {
+  try { return execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { encoding: 'utf8' }).trim(); } catch { return ''; }
+};
 
 export const GET: APIRoute = ({ site }) => {
-  const today = new Date().toISOString().slice(0, 10);
+  const urls = Object.entries(pages).map(([path, files]) => {
+    const date = lastChange(files);
+    return `  <url><loc>${new URL(u(path), site).href}</loc>${date && `<lastmod>${date}</lastmod>`}</url>`;
+  });
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map(p => `  <url><loc>${new URL(u(p.path), site).href}</loc><lastmod>${today}</lastmod><changefreq>${p.freq}</changefreq><priority>${p.priority}</priority></url>`).join('\n')}
+${urls.join('\n')}
 </urlset>
 `;
   return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });

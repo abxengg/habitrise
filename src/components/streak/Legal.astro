@@ -13,9 +13,11 @@ const d = legal[Astro.props.doc];
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const [before, after] = legal.contactText.split('{email}');
 const site = Astro.site!;
+// "22 November 2026" → "2026-11-22"; left out if it isn't a date
+const isoDate = (s: string) => { const at = new Date(s + ' UTC'); return isNaN(+at) ? undefined : at.toISOString().slice(0, 10); };
 const jsonLd = [{
   '@context': 'https://schema.org', '@type': 'WebPage', name: d.seo.title, description: d.seo.description,
-  url: new URL(u('/' + Astro.props.doc), site).href, dateModified: d.updated, publisher: { '@id': new URL(u('/'), site).href + '#org' },
+  url: new URL(u('/' + Astro.props.doc), site).href, dateModified: isoDate(d.updated), publisher: { '@id': new URL(u('/'), site).href + '#org' },
 }];
 ---
 <Shell fonts={streakFonts} title={d.seo.title} description={d.seo.description} jsonLd={jsonLd}>

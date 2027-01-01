@@ -1,6 +1,7 @@
 ---
 // WhatsApp / phone field with a fixed India prefix (🇮🇳 +91). Visitors type the 10-digit number only;
-// forms.ts sends "+91 98765 43210" to the Sheet. Country code: Site settings → Forms.
+// forms.ts sends "+91 98765 43210" to the Sheet. The field takes up to 20 characters, so a pasted or auto-filled
+// "+91 98765 43210" arrives whole and forms.ts can trim it to the 10 digits. Country code: Site settings → Forms.
 import { settings } from '../../lib/content';
 interface Props { label: string; placeholder?: string; required?: boolean; wide?: boolean; name?: string }
 const { label, placeholder = '98765 43210', required = true, wide = false, name = 'phone' } = Astro.props;
@@ -14,7 +15,7 @@ const cc = settings.forms.countryCode;
       {cc}
     </span>
     <input name={name} type="tel" inputmode="numeric" autocomplete="tel-national" required={required}
-      pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder={placeholder} data-tel data-cc={cc}
+      pattern="[6-9][0-9]{9}" maxlength="20" placeholder={placeholder} data-tel data-cc={cc}
       aria-label={`${label} (${cc})`} />
   </span>
 </label>

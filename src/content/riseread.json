@@ -1,10 +1,11 @@
 {
   "seo": {
-    "title": "Rise & Read 2027 — 21-Day Reading-Habit Challenge",
-    "description": "Swap 20 minutes of reels for 20 pages a day. Rise & Read 2027 is a 21-day reading-habit challenge by Habit Rise, starting 1 January 2027. Students get a special price."
+    "title": "Rise & Read 2027: 21-Day Reading Challenge",
+    "description": "Swap 20 minutes of reels for 20 pages a day. Rise & Read 2027 is a 21-day reading-habit challenge with daily check-ins and weekly live sessions."
   },
+  "startDate": "2027-01-01",
   "hero": {
-    "badge": "📚 New for 2027 · Habit Rise",
+    "badge": "📚 New for 2027 · HabitRise",
     "titleBefore": "Swap 20 minutes of reels for",
     "titleHighlight": "20 pages",
     "titleAfter": "that change your life.",
@@ -69,7 +70,7 @@
       "Daily check-in and streak tracking",
       "A reading buddy to keep you accountable",
       "3 weekly live sessions with Manikandan, habit coach",
-      "Goal-setting and vision board workshop (from Habit Rise)",
+      "Goal-setting and vision board workshop (from HabitRise)",
       "\"Restart, don't quit\" rule: miss a day, you don't lose your place"
     ]
   },
@@ -94,9 +95,9 @@
     "button": "Reserve my seat",
     "plans": [
       {
-        "name": "Habit Rise member",
+        "name": "HabitRise member",
         "price": "Free",
-        "who": "Current Habit Rise community",
+        "who": "Current HabitRise community",
         "highlight": false
       },
       {
@@ -116,9 +117,9 @@
   "coach": {
     "tag": "About the coach",
     "title": "Hi, I'm Mani 👋",
-    "role": "Habit coach · Founder, Habit Rise",
-    "text": "Manikandan Rajendran is a habit coach and founder of Habit Rise. He has trained 5,000+ students on habits and employability, and has 12+ years of professional experience in banking technology. He built Rise & Read for one reason: to help the next generation trade the scroll for growth.",
-    "photoAlt": "Manikandan Rajendran, habit coach and founder of Habit Rise"
+    "role": "Habit coach · Founder, HabitRise",
+    "text": "Manikandan Rajendran is a habit coach and founder of HabitRise. He has trained 5,000+ students on habits and employability, and has 12+ years of professional experience in banking technology. He built Rise & Read for one reason: to help the next generation trade the scroll for growth.",
+    "photoAlt": "Manikandan Rajendran, habit coach and founder of HabitRise"
   },
   "faq": {
     "tag": "FAQ",
@@ -142,7 +143,7 @@
       },
       {
         "q": "What happens after 21 days?",
-        "a": "Continue to the next book cohort, or join Habit Rise coaching to go deeper."
+        "a": "Continue to the next book cohort, or join HabitRise coaching to go deeper."
       }
     ]
   },
