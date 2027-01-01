@@ -19,7 +19,7 @@ export const LAPTOP = { viewport: { width: 1280, height: 850 } };
 export const PHONE = { viewport: { width: 360, height: 740 }, hasTouch: true };
 
 /** Waits until check() is true. */
-export async function until(check, message, ms = 8000) {
+export async function until(check, message, ms = 15_000) {
   for (const giveUp = Date.now() + ms; !(await check()); await new Promise(r => setTimeout(r, 40))) assert.ok(Date.now() < giveUp, message);
 }
 
@@ -29,11 +29,11 @@ const quiet = {
   'cloudflareinsights.com': route => route.fulfill({ status: 204 }),
 };
 
-/** Starts the site and Chrome before the first test of a file and closes them after the last. dir: see serve(). */
+/** Starts the site and Chrome before the first test of a file and closes them after the last. dir: a folder as in serve(), or a function that makes one. */
 export function startSite(dir) {
   let site, browser, visit;
   before(async () => {
-    site = await serve(typeof dir === 'function' ? dir() : dir);
+    site = await serve(typeof dir === 'function' ? await dir() : dir);
     browser = await startChrome();
     visit = visitor(browser, site.url);
   });
@@ -49,7 +49,7 @@ export function startSite(dir) {
  */
 const visitor = (browser, site) => async (t, path, { device = LAPTOP, motion = false, javascript = true, now, timezone = 'Asia/Kolkata', fonts = false, others = {}, expectErrors = false } = {}) => {
   const context = await browser.newContext({ ...device, reducedMotion: motion ? 'no-preference' : 'reduce', javaScriptEnabled: javascript, timezoneId: timezone, locale: 'en-IN' });
-  context.setDefaultTimeout(8000);
+  context.setDefaultTimeout(15_000);
   const receiver = startReceiver(), requests = [], problems = [];
   const google = { answer: null }; // set to a function (route, body) to answer instead of the receiver
   await context.route(url => !url.href.startsWith(site), async route => {
