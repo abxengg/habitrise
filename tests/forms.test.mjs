@@ -134,11 +134,12 @@ describe('registering for the 21-day challenge', { concurrency: 4 }, () => {
   });
 
   test('a link can choose the plan; a strange link breaks nothing', async t => {
-    const { page } = await open(t, '/register?plan=student');
-    assert.equal(await page.locator('#panel-habitrise input[name=plan]:checked').inputValue(), 'student');
+    const chosen = ({ page }) => page.locator('#panel-habitrise input[name=plan]:checked').inputValue();
+    for (const plan of ['student', 'others']) assert.equal(await chosen(await open(t, `/register?plan=${plan}`)), plan);
+    const usual = await chosen(await open(t, '/register'));
     for (const odd of ['"]', "'><script>alert(1)</script>", 'vip', '\\']) {
       const again = await open(t, `/register?plan=${encodeURIComponent(odd)}`);
-      assert.equal(await again.page.locator('#panel-habitrise input[name=plan]:checked').inputValue(), 'others', odd);
+      assert.equal(await chosen(again), usual, odd);
       await payAt(again.page);
       await again.page.locator('#panel-habitrise [data-next]').click();
       assert.ok(await again.page.locator('#panel-habitrise input[name=name]').isVisible(), `the form is stuck after ?plan=${odd}`);
@@ -151,7 +152,7 @@ describe('a plan without a Razorpay link can’t be booked yet', { concurrency: 
   const button = async panel => ({
     works: await panel.locator('[data-next]').isEnabled(),
     says: (await panel.locator('[data-next]').innerText()).trim(),
-    below: (await panel.locator('[aria-live] p:visible').innerText()).trim(),
+    below: (await panel.locator('[aria-live] p:not([hidden])').innerText()).trim(),
   });
   const { next, form: f } = { next: `${register.wizard.next} →`, form: register.form };
   const open_ = { works: true, says: next, below: (f.secureNote ?? '').trim() };
