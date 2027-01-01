@@ -16,7 +16,7 @@ become a row and why, without personal details.
    Click **Deploy**, approve the permissions (Sheets + send email as you), and copy the
    **Web app URL** (it ends in `/exec`).
 4. **Paste the URL into the CMS.** Pages CMS → **Site settings** → *Forms* → *Form receiver URL*
-   → paste → **Save**, then press **Redeploy site** (sidebar → Actions). A few minutes later all the forms work.
+   → paste → **Save**, then press **Redeploy site** (in the side menu). A few minutes later all the forms work.
 5. **Test.** Submit the Interest form on /services. A row should appear in the "Interest" tab and
    an email should arrive.
 
