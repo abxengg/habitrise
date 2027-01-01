@@ -7,11 +7,13 @@ import Footer from './Footer.astro';
 import { streakFonts } from './fonts';
 import '../../styles/streak.css';
 import { legal, settings, t, href } from '../../lib/content';
+import { analyticsToken } from '../../lib/analytics';
 
 interface Props { doc: 'privacy' | 'terms' }
 const d = legal[Astro.props.doc];
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const [before, after] = legal.contactText.split('{email}');
+const note = Astro.props.doc === 'privacy' && analyticsToken ? legal.privacy.analyticsNote : ''; // joins the first section, "What we collect"
+const slug = (s: string) => t(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const [before, after] = t(legal.contactText).split('{email}');
 const site = Astro.site!;
 // "22 November 2026" → "2026-11-22"; left out if it isn't a date
 const isoDate = (s: string) => { const at = new Date(s + ' UTC'); return isNaN(+at) ? undefined : at.toISOString().slice(0, 10); };
@@ -44,6 +46,7 @@ const jsonLd = [{
             <section id={slug(s.heading)}>
               <h2><span>{String(i + 1).padStart(2, '0')}</span>{s.heading}</h2>
               {s.paragraphs.map(p => <p>{t(p)}</p>)}
+              {i === 0 && note && <p>{note}</p>}
             </section>
           ))}
           <aside class="s-legal-contact">

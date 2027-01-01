@@ -146,7 +146,7 @@ const jsonLd = [
 
             <div class="s-wz-nav">
               <button type="button" class="s-btn s-btn-line" data-back hidden>← {w.back}</button>
-              <span class="s-wz-count" data-count>{w.stepOf.replace('{n}', '1').replace('{total}', String(steps.length))}</span>
+              <span class="s-wz-count" data-count>{t(w.stepOf).replace('{n}', '1').replace('{total}', String(steps.length))}</span>
               <button type="button" class="s-btn s-btn-dark" data-next>{w.next} →</button>
               <button type="submit" class="s-btn s-btn-sun" data-submit hidden>{f.submit} →</button>
             </div>

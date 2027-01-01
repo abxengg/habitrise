@@ -14,7 +14,7 @@ import { riseread as c, founder, settings, t } from '../lib/content';
 const tones = ['c-yellow', 'c-blue', 'c-mint', 'c-lilac', 'c-yellow'];
 const site = Astro.site!;
 const abs = (p: string) => new URL(u(p), site).href;
-const priceNumber = (p: string) => (/\d/.test(p) ? Number(p.replace(/[^\d.]/g, '')) : 0);
+const priceNumber = (p: string) => Number(t(p).replace(/[^\d.]/g, '')); // "₹499" → 499, "Free" → 0
 const f = c.final;
 const jsonLd = [
   {

@@ -24,7 +24,7 @@ const jsonLd = [
       description: t(founder.homeBio),
       image: abs(founder.photos.about),
       worksFor: { '@id': abs('/') + '#org' },
-      sameAs: [settings.socials.linkedin, settings.socials.youtube],
+      sameAs: [settings.socials.linkedin, settings.socials.youtube].filter(Boolean),
       knowsAbout: ['Habit formation', 'Morning routines', 'Productivity', 'Career counselling', 'Project management'],
     },
   },
@@ -68,7 +68,7 @@ const jsonLd = [
           {founder.story.map((ch, i) => (
             <article class="s-ab-chapter">
               <span class="s-step">{c.story.chapterLabel} {i + 1}</span>
-              <h3>{ch.heading.charAt(0).toUpperCase() + ch.heading.slice(1)}</h3>
+              <h3>{ch.heading}</h3>
               {ch.paragraphs.map(p => <p>{t(p)}</p>)}
             </article>
           ))}

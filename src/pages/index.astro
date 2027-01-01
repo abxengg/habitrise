@@ -176,7 +176,7 @@ const jsonLd = [
           </article>
           <aside class="s-board">
             <h3>{c.community.leaderboardTitle}</h3>
-            <ol>{c.stories.items.slice(0, 5).map((s, i) => <li><span>{i + 1}</span><i aria-hidden="true" style={`background:${avatar(i)}`}>{initials(s.name)}</i>{s.name.split(' ')[0]}<b>+{212 - i * 17}</b></li>)}</ol>
+            <ol>{c.stories.items.slice(0, 5).map((s, i) => <li><span>{i + 1}</span><i aria-hidden="true" style={`background:${avatar(i)}`}>{initials(s.name)}</i>{t(s.name).split(' ')[0]}<b>+{212 - i * 17}</b></li>)}</ol>
             <h3>{c.community.levelsTitle}</h3>
             <div class="s-levels">{c.community.levels.map(l => <span><i>{l.level}</i>{l.name}</span>)}</div>
             <p class="s-note">{c.community.note}</p>
