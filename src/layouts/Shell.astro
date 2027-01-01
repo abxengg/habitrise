@@ -4,6 +4,7 @@
 import { u, pagePath } from '../lib/url';
 import { settings, founder, t } from '../lib/content';
 import { analyticsToken } from '../lib/analytics';
+import { editMenu } from '../lib/editMenu';
 
 interface Props {
   title?: string;            // page title; the site suffix is added unless `fullTitle` is set
@@ -105,5 +106,24 @@ const schemas = [org, website, ...jsonLd];
     <slot />
     <script is:inline>console.log('%c HabitRise %c crafted by ABX · https://theabx.in ', 'background:#f8af3c;color:#121212;font-weight:800;padding:4px 6px;border-radius:4px 0 0 4px', 'background:#121212;color:#f8af3c;padding:4px 6px;border-radius:0 4px 4px 0');</script>
     {live && analyticsToken && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analyticsToken })}></script>}
+    {live && editMenu && <script is:inline data-src={editMenu.src} data-project={editMenu.project} data-trigger={editMenu.trigger}>
+      // The team's "Edit this page" menu: loaded after #admin in the address, and from then on until they hide it. Never for visitors.
+      (({ src, project, trigger }) => {
+        const wanted = () => {
+          if (location.hash === '#' + trigger || location.hash.startsWith('#pagescms-edit=')) return true;
+          try { return localStorage.getItem('pagescms:menu:' + new URL(src).origin + ':' + project) === 'on'; } catch { return false; }
+        };
+        const load = () => {
+          if (!wanted()) return;
+          removeEventListener('hashchange', load);
+          const script = document.createElement('script');
+          Object.assign(script.dataset, { project, trigger });
+          script.src = src;
+          document.body.append(script);
+        };
+        addEventListener('hashchange', load);
+        load();
+      })(document.currentScript.dataset);
+    </script>}
   </body>
 </html>

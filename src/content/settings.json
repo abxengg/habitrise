@@ -227,6 +227,9 @@
   "analytics": {
     "cloudflareToken": ""
   },
+  "editMenu": {
+    "script": "v1.IkYp4tZUZE-wTfyR8FhGL3MG-3kV-071qpOyBj5NlqiPwjYiMmvzkYAKBzwvSqMEZfQVbdDz1ey43dUcm7oVSPUn2g"
+  },
   "dates": {
     "nextCohortPrefix": "Monday, ",
     "fallbackDay": "Monday"

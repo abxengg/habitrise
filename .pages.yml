@@ -1,7 +1,7 @@
 # Content Management for HabitRise — Pages CMS (https://app.pagescms.org)
 # Every word on the website lives in src/content/*.json. Editing a field here and pressing
 # Save stores the change in the repo. Nothing goes live until someone presses "Redeploy site"
-# (sidebar → Actions); then GitHub Actions builds the site and it is live in ~1 minute.
+# (sidebar → Actions); then GitHub Actions tests and builds the site, and it is live in a few minutes.
 #
 # Text can use these placeholders, filled in automatically:
 #   {currency} {studentPrice} {othersPrice} {originalPrice} {year} {nextMonday}
@@ -30,6 +30,10 @@ settings:
       update: "{userName} changed {path} (via Pages CMS)"
       delete: "{userName} removed {path} (via Pages CMS)"
       rename: "{userName} renamed {oldPath} to {newPath} (via Pages CMS)"
+
+  # The address behind "Open page" in the editor. Change it to https://habitrise.in once the domain points to Cloudflare.
+  site:
+    url: https://habitrise.theabx.workers.dev
 
 media:
   input: public/img
@@ -196,6 +200,11 @@ content:
         type: object
         fields:
           - { name: cloudflareToken, label: Cloudflare Web Analytics token (optional), type: text, description: "Turns on visitor counts and page speed, without cookies. Cloudflare → Web Analytics → your site → Manage site: paste the token or the whole snippet here. Empty = off." }
+      - name: editMenu
+        label: Edit button on the website
+        type: object
+        fields:
+          - { name: script, label: Pages CMS script (optional), type: text, description: "For the team: add #admin to the end of any page's address to get “Edit this page”. Visitors never see or load it. If you change the shortcut in Pages CMS → Admin → Website, paste the new script here. Empty = off." }
       - name: dates
         label: Dates
         type: object
@@ -235,6 +244,7 @@ content:
     label: "🏠 Home page"
     type: file
     path: src/content/home.json
+    site: { path: / }
     format: json
     fields:
       - name: seo
@@ -416,6 +426,7 @@ content:
     label: "👤 Founder (Mani)"
     type: file
     path: src/content/founder.json
+    site: { path: /about, menu: false } # "Edit this page" on /about opens the Founder page section; only one may match
     format: json
     fields:
       - { name: name, label: Full name, type: string, required: true }
@@ -462,6 +473,7 @@ content:
     label: "📖 Founder page"
     type: file
     path: src/content/about.json
+    site: { path: /about }
     format: json
     fields:
       - name: seo
@@ -513,6 +525,7 @@ content:
     label: "🧭 Services page"
     type: file
     path: src/content/services.json
+    site: { path: /services }
     format: json
     fields:
       - name: seo
@@ -606,6 +619,7 @@ content:
     label: "💳 Pricing & Register page"
     type: file
     path: src/content/register.json
+    site: { path: /register }
     format: json
     fields:
       - name: seo
@@ -728,6 +742,7 @@ content:
     label: "📚 Rise & Read page"
     type: file
     path: src/content/riseread.json
+    site: { path: /rise-and-read }
     format: json
     fields:
       - name: seo
@@ -886,6 +901,7 @@ content:
     label: "⚖️ Privacy & Terms"
     type: file
     path: src/content/legal.json
+    site: { path: /privacy }
     format: json
     fields:
       - { name: updatedLabel, label: "'Last updated' label", type: string }

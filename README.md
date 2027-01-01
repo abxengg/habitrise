@@ -88,6 +88,19 @@ their name on it, so any change can be traced and undone.
 | 💳 **Pricing & Register page** | The ticket, form steps, plan cards, live ticket stub and every form label and message |
 | 📚 **Rise & Read page** | Everything on `/rise-and-read`: hero and reading card, problem, steps, what you get, who it's for, plans and prices, coach, FAQ, sign-up form |
 
+### Editing from the website
+
+Add **`#admin`** to the end of any page's address, for example `https://habitrise.in/services#admin`. A small menu appears:
+the pencil (**Edit this page**) opens that page's section in the CMS. It stays on every page until you hide it with ×.
+
+It's the menu from Pages CMS, and the site only loads it for someone who used `#admin`. Visitors never load it, so it can't
+slow down or break the forms. Anyone can make it appear, but editing needs access to the CMS. The script's key is in
+*Site settings → Edit button on the website*; which section belongs to which page is set with `site` in `.pages.yml`. In the
+CMS, **Open page** does the opposite: it opens the page of the section you're editing.
+
+The paid **live preview** of Pages CMS wouldn't help here. It skips groups and lists, and that's where nearly all texts of this
+site are. It would also need permission to show the site inside another page, which the security headers forbid.
+
 ### Placeholders
 
 Text can include placeholders that fill in automatically, so a price only ever changes in one place:
@@ -189,6 +202,8 @@ The site is static (no server or database to break into), and the parts that tak
 - **Content Security Policy** on every page, written at build time by
   [`integrations/csp.mjs`](integrations/csp.mjs). Only the site's own scripts can run (each inline script is
   fingerprinted), so injected `<script>` tags, `onerror=` style handlers and scripts from other sites are blocked.
+  The two exceptions are single files that are only there when switched on in the CMS: Cloudflare's visitor statistics and
+  the team's [edit menu](#editing-from-the-website), which visitors never load.
   Forms can only send data to the Google Apps Script receiver, and plugins, `<base>` tricks and plain-http loads are
   blocked too. The policy is a `<meta>` tag so it works on any host. On Cloudflare, real headers add anti-framing, HTTPS-only
   and `nosniff` ([`integrations/hosting.mjs`](integrations/hosting.mjs)).
@@ -300,7 +315,9 @@ The previous site is on **Vercel** and its sign-up server is on Render, so movin
 
 **After**
 
-8. Check `/`, `/join` (goes to `/register`), a test registration and the phone layout.
+8. Check `/`, `/join` (goes to `/register`), a test registration and the phone layout. In `.pages.yml`, change
+   `settings` → `site` → `url` to `https://habitrise.in`, so **Open page** and **Edit this page** work there, and in the
+   admin dashboard `siteUrl` at the top of `src/Code.gs`.
 9. Visitor statistics: Cloudflare → **Web Analytics** → Add a site → `habitrise.in`. Under **Manage site** choose *Enable with
    JS Snippet installation* and copy the snippet. Paste it in the CMS (*Site settings → Visitor statistics*), Save, Redeploy.
 10. Google Search Console: add `habitrise.in` as a **Domain** property (one TXT record), submit

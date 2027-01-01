@@ -32,6 +32,14 @@ describe('the CMS form and the content files fit together', () => {
     }
   });
 
+  test('“Open page” and “Edit this page” lead to the right place', () => {
+    const { url } = cms.settings.site, linked = cms.content.filter(e => e.site), pages = ['/', '/register', '/rise-and-read', '/services', '/about', '/privacy', '/terms'];
+    assert.ok(['https://habitrise.in', 'https://habitrise.theabx.workers.dev'].includes(url), `.pages.yml → settings → site: ${url} isn’t an address of this site`);
+    none(linked.filter(e => !pages.includes(e.site.path)).map(e => `${e.name}: ${e.site.path} isn’t a page`));
+    const editable = linked.filter(e => e.site.menu !== false).map(e => e.site.path);
+    none(editable.filter((path, i) => editable.indexOf(path) !== i).map(path => `${path} belongs to two sections, so “Edit this page” can’t choose: give one of them menu: false`));
+  });
+
   test('every value has the right kind', () => {
     const fits = (type, v) => (type === 'number' ? Number.isFinite(v) : type === 'boolean' ? typeof v === 'boolean' : type === 'object' ? typeof v === 'object' && !Array.isArray(v) : typeof v === 'string');
     none(fields.filter(({ field, value }) => !empty(value) && !(field.list ? Array.isArray(value) && value.every(v => fits(field.type, v)) : fits(field.type, value)))
@@ -51,7 +59,7 @@ describe('the CMS form and the content files fit together', () => {
 
 describe('settings that would break something for visitors', () => {
   const set = (label, value, ok, hint) => test(label, () => assert.ok([value].flat().every(ok), `Site settings → ${label}: ${hint} It is now "${value}".`));
-  const { pricing, forms, contact, seo, socials, analytics } = settings;
+  const { pricing, forms, contact, seo, socials, analytics, editMenu } = settings;
 
   set('Prices', [pricing.student.price, pricing.others.price, pricing.originalPrice], p => Number.isInteger(p) && p > 0, 'prices are whole numbers above 0.');
   set('Razorpay payment links', [pricing.student.paymentUrl, pricing.others.paymentUrl], v => empty(v) || isWebAddress(v), 'paste the full link, starting with https://, or leave it empty.');
@@ -63,6 +71,7 @@ describe('settings that would break something for visitors', () => {
   set('Social links', Object.values(socials), v => empty(v) || isWebAddress(v), 'paste the full address, starting with https://, or leave it empty.');
   set('Website address', seo.siteUrl, v => v === 'https://habitrise.in', 'it must be https://habitrise.in, or Google is told to leave the site out.');
   set('Cloudflare Web Analytics token', analytics?.cloudflareToken, v => empty(v) || /"token":\s*"[\w-]{16,}"/.test(v) || /^[\w-]{16,}$/.test(v.trim()), 'paste the token or the whole snippet from Cloudflare, or leave it empty.');
+  set('Edit button on the website', editMenu?.script, v => empty(v) || /data-project="v1\.[\w.-]{32,512}"/.test(v) || /^v1\.[\w.-]{32,512}$/.test(v.trim()), 'paste the script from Pages CMS → Admin → Website, or leave it empty.');
   set('Google Search Console code', seo.googleVerification, v => empty(v) || /^[\w-]{20,}$/.test(v), 'paste only the part inside content="…".');
   set('X/Twitter handle', seo.twitterHandle, v => empty(v) || /^@\w{1,15}$/.test(v), 'use @name.');
 

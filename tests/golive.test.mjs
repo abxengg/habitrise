@@ -1,5 +1,5 @@
-// What changes once the Razorpay links and the visitor statistics are filled in in the CMS. Tested on a copy of the site,
-// so both are proven before the day comes. The payment pages and Cloudflare are stand-ins.
+// What changes once the Razorpay links, the visitor statistics and the team's edit menu are filled in in the CMS. Tested on a
+// copy of the site, so they are proven before the day comes. The payment pages, Cloudflare and Pages CMS are stand-ins.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,11 +11,14 @@ import { buildVariant } from './helpers/variant.mjs';
 
 const TOKEN = '0123456789abcdef0123456789abcdef';
 const SNIPPET = `<!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${TOKEN}"}'></script><!-- End Cloudflare Web Analytics -->`;
+const KEY = `v1.${'k'.repeat(64)}`;
+const MENU = `<script defer\n  src="https://app.pagescms.org/api/site-preview.js"\n  data-project="${KEY}"\n></script>`;
 const PAY = { student: 'https://razorpay.example/habitrise-student', others: 'https://razorpay.example/habitrise-professional' };
 const fillIn = ({ settings }) => {
   settings.pricing.student.paymentUrl = PAY.student;
   settings.pricing.others.paymentUrl = PAY.others;
   settings.analytics = { cloudflareToken: SNIPPET }; // people paste the whole thing
+  settings.editMenu = { script: MENU };
 };
 
 const copies = [];
@@ -98,5 +101,49 @@ describe('with the visitor statistics on', { concurrency: 4 }, () => {
   test('the preview copy counts nothing', async () => {
     const { dist } = await build(fillIn, { SITE_URL: 'https://abxengg.github.io', BASE_PATH: '/habitrise' });
     for (const file of readdirSync(dist, { recursive: true }).filter(f => f.endsWith('.html'))) assert.doesNotMatch(readFileSync(join(dist, file), 'utf8'), /cloudflareinsights/, file);
+  });
+});
+
+describe('with the edit menu on', { concurrency: 3 }, () => {
+  /** Pages CMS's menu, reduced to what matters here: it shows after #admin and is remembered until it's hidden. */
+  const team = () => {
+    const loads = [];
+    return { loads, others: { ...cloudflare, 'app.pagescms.org': route => { loads.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: `
+      const { src, dataset: { project, trigger } } = document.currentScript, key = 'pagescms:menu:' + new URL(src).origin + ':' + project;
+      if (location.hash === '#' + trigger) { history.replaceState(null, '', location.pathname); localStorage.setItem(key, 'on'); }
+      if (localStorage.getItem(key) === 'on') document.body.append(Object.assign(document.createElement('pagescms-menu'), { textContent: 'Edit this page', hide: () => localStorage.removeItem(key) }));` }); } } };
+  };
+
+  test('visitors never load it', async t => { // a page that contacts Pages CMS without being asked to fails its test
+    for (const path of ['/', '/register', '/a-page-that-does-not-exist']) {
+      const { page } = await open(t, path, { others: cloudflare });
+      await page.waitForLoadState('load');
+      assert.equal(await page.locator('pagescms-menu').count(), 0);
+    }
+  });
+
+  test('#admin brings it, it stays on the next page, and it’s gone once hidden', async t => {
+    const { loads, others } = team(), { page } = await open(t, '/services#admin', { others });
+    const menu = page.locator('pagescms-menu');
+    await menu.waitFor();
+    assert.match(page.url(), /\/services$/);
+    await page.goto(page.url().replace('/services', '/about'));
+    await menu.waitFor();
+    await menu.evaluate(el => el.hide());
+    await page.reload({ waitUntil: 'load' });
+    assert.equal(await menu.count(), 0);
+    assert.deepEqual(loads, Array(2).fill('https://app.pagescms.org/api/site-preview.js'));
+  });
+
+  test('it also works when #admin is typed on a page that is already open', async t => {
+    const { page } = await open(t, '/register', { others: team().others });
+    await page.evaluate(() => { location.hash = '#admin'; });
+    await page.locator('pagescms-menu').waitFor();
+  });
+
+  test('if Pages CMS is down, only the menu is missing', async t => {
+    const { page } = await open(t, '/register#admin', { others: { ...cloudflare, 'app.pagescms.org': route => route.abort() } });
+    await registerFor(page, 'student');
+    await until(async () => (await page.locator('#panel-habitrise [data-status]').textContent()) === content.register.form.redirecting, 'the form no longer works');
   });
 });
