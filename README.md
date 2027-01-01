@@ -47,7 +47,7 @@ you scroll down (and return when you scroll up), and the three contact buttons f
  Client presses "Redeploy site" ─────▶ GitHub Actions: build → test → deploy → release vX.Y.Z
                                               │
                                               ▼
-                       habitrise.in (Cloudflare) + preview (GitHub Pages)
+                                  Cloudflare (habitrise.in)
                                               │
  Visitor submits a form ──────────────▶ Google Apps Script ──▶ Google Sheet row + email
                                               │
@@ -122,9 +122,8 @@ CMS. Things that are only worth improving are listed there too, but don't stop a
 Every deploy is a **release**:
 
 1. The site is built and [every test](#tests) runs.
-2. Exactly the files that were tested go to **habitrise.in** on Cloudflare, and to the preview at
-   <https://abxengg.github.io/habitrise/>, which is hidden from Google. Until the `CLOUDFLARE_API_TOKEN` secret is set,
-   only the preview is updated.
+2. Exactly the files that were tested go to **Cloudflare**, using the repo secret `CLOUDFLARE_API_TOKEN`. Until habitrise.in
+   points there, the site is at <https://habitrise.theabx.workers.dev>, which is hidden from Google.
 3. `package.json` moves to the next patch version (1.0.5 → 1.0.6 …), committed as **"Release vX.Y.Z"**.
 4. That commit is tagged `vX.Y.Z`. The tag message says who deployed and lists every change it published.
 
@@ -280,7 +279,7 @@ Only Google accounts the submissions Sheet is shared with can see it. Open it:
   year. `/legal/community-link-expired` still works too, because the old sign-up emails link to it.
 - **Titles and descriptions** come from each page's **SEO** block in the CMS. Titles fit in about 60 characters and
   descriptions in about 155, which is what Google shows.
-- **Only habitrise.in is in Google.** Any other copy, such as the GitHub Pages preview, tells search engines to stay away.
+- **Only habitrise.in is in Google.** Any other address, such as the one on workers.dev, tells search engines to stay away.
 - **Sitemap** (`/sitemap.xml`) with the date each page's content last changed, taken from git.
 - Structured data (JSON-LD): Organization, WebSite, Course with both offers, founder ProfilePage, Services, Breadcrumbs and
   FAQPage. Google stopped showing FAQ and course boxes in results; other search engines and assistants still read them.
@@ -324,10 +323,6 @@ The previous site is on **Vercel** and its sign-up server is on Render, so movin
    `https://habitrise.in/sitemap.xml`, and ask for indexing of the home page, `/register` and `/rise-and-read`.
 11. Leave the Vercel project in place for a few weeks. To undo the switch, put the old nameservers back.
 
-**If Cloudflare has to wait:** set the repo variables `SITE_URL=https://habitrise.in` and `BASE_PATH=/`, add the custom
-domain in Settings → Pages, point the domain's A records at GitHub Pages and Redeploy. This works for a short while, but
-GitHub doesn't allow business sites on Pages long term, and old links use redirect pages instead of real 301s.
-
 ---
 
 ## Telemetry and audit
@@ -347,9 +342,9 @@ GitHub doesn't allow business sites on Pages long term, and old links use redire
 
 ## Tests
 
-`npm test` builds habitrise.in and the preview and runs every test. GitHub runs the same on every save and before every
+`npm test` builds the site and runs every test. GitHub runs the same on every save and before every
 deploy ([`test.yml`](.github/workflows/test.yml)). One file at a time: `node --test tests/forms.test.mjs` (after
-`npm run build && npm run build:preview`).
+`npm run build`).
 
 | File in `tests/` | What it makes sure of |
 |---|---|
@@ -411,9 +406,9 @@ npm test           # build everything and run every test (about a minute, needs 
 | Tests | `tests/` |
 | Tests, deploy and release, health check | `.github/workflows/` `test.yml`, `pages.yml`, `health.yml` |
 
-**Base path:** the preview on GitHub Pages lives under `/habitrise/`, so internal links and images go through `u()`
-(`src/lib/url.ts`) or `href()`. The workflow builds it with `SITE_URL=https://abxengg.github.io` and
-`BASE_PATH=/habitrise`; a plain build targets `https://habitrise.in` at the root.
+**Another address:** a plain build is for `https://habitrise.in`. For a copy somewhere else, set `SITE_URL` and, for a
+sub-folder, `BASE_PATH=/folder`. That's why internal links and images go through `u()` (`src/lib/url.ts`) or `href()`. Copies
+stay out of Google and count no visits.
 
 ---
 

@@ -1,4 +1,4 @@
-// The built pages, as Google and visitors receive them. Run on both builds: habitrise.in (dist) and the preview (dist-preview).
+// The built pages (dist/), as Google and visitors receive them.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -9,20 +9,15 @@ import { openPage } from './helpers/html.mjs';
 import { none, warn } from './helpers/report.mjs';
 
 const { settings, home, services, riseread, legal } = content;
-const LIVE = 'https://habitrise.in';
 
 // A new page belongs in one of these lists (and, if it's public, in src/pages/sitemap.xml.ts)
 const PUBLIC = ['/', '/register', '/rise-and-read', '/services', '/about', '/privacy', '/terms'];
 const HIDDEN = ['/404', '/legal/community-link-expired'];
 const MOVED = { '/join': '/register', '/program': '/#program', '/testimonials': '/#stories' };
 
-const builds = [
-  { name: 'habitrise.in', dir: 'dist', site: LIVE, base: '' },
-  { name: 'the preview', dir: 'dist-preview', site: process.env.PREVIEW_SITE_URL || 'https://abxengg.github.io', base: (process.env.PREVIEW_BASE_PATH || '/habitrise').replace(/\/$/, '') },
-];
+const site = 'https://habitrise.in', folder = new URL('dist/', root).pathname;
 
-for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`, () => {
-  const folder = new URL(`${dir}/`, root).pathname;
+describe('the pages', () => {
   const fileOf = path => join(folder, path === '/' ? 'index.html' : `${path}.html`);
   const files = readdirSync(folder, { recursive: true }).map(f => `/${f}`).filter(f => statSync(join(folder, f)).isFile());
   const text = path => readFileSync(join(folder, path), 'utf8');
@@ -39,8 +34,7 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
   const broken = address => {
     const url = new URL(address, site);
     if (url.origin !== site) return;
-    if (base && url.pathname !== `${base}/` && !url.pathname.startsWith(`${base}/`)) return `${address} leaves out ${base}`;
-    const path = decodeURIComponent(url.pathname.slice(base.length)); // a photo may be called "My photo.jpg"
+    const path = decodeURIComponent(url.pathname); // a photo may be called "My photo.jpg"
     if (path !== '/' && path.endsWith('/')) return `${address} ends in a slash, which means a detour for visitors and Google`;
     if (path.endsWith('.html')) return `${address} ends in .html, which means a detour for visitors and Google`;
     if (path in MOVED) return `${address} has moved to ${MOVED[path]}`;
@@ -68,12 +62,12 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
     });
 
     test('every page gives its one true address', () => everyPage((page, path) => {
-      const address = site + base + path;
+      const address = site + path;
       return [page.link('canonical') !== address && `canonical is ${page.link('canonical')}, not ${address}`, page.meta('og:url') !== address && `og:url is ${page.meta('og:url')}`];
     }));
 
-    test(site === LIVE ? 'public pages may be found, the others stay out' : 'nothing here may be found: only habitrise.in belongs in Google', () => everyPage((page, path) => {
-      const found = site === LIVE && PUBLIC.includes(path);
+    test('public pages may be found, the others stay out', () => everyPage((page, path) => {
+      const found = PUBLIC.includes(path);
       return page.meta('robots').startsWith(found ? 'index, follow' : 'noindex') ? [] : `robots says "${page.meta('robots')}"`;
     }));
 
@@ -86,7 +80,7 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
     }));
 
     test('shared links show the right title, text and picture', t => everyPage((page, path) => {
-      const picture = new URL(page.meta('og:image')), file = join(folder, decodeURIComponent(picture.pathname.slice(base.length)));
+      const picture = new URL(page.meta('og:image')), file = join(folder, decodeURIComponent(picture.pathname));
       const problems = [
         ...[['og:title', page.one('title').text], ['twitter:title', page.one('title').text], ['og:description', page.meta('description')], ['twitter:description', page.meta('description')], ['twitter:image', page.meta('og:image')]]
           .map(([tag, expected]) => page.meta(tag) !== expected && `${tag} is "${page.meta(tag)}"`),
@@ -101,17 +95,17 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
 
     test('the sitemap lists every public page once, with a real date', () => {
       const entries = [...text('/sitemap.xml').matchAll(/<url><loc>(.*?)<\/loc>(?:<lastmod>(.*?)<\/lastmod>)?<\/url>/g)];
-      assert.deepEqual(entries.map(e => e[1]).sort(), PUBLIC.map(p => site + base + p).sort());
+      assert.deepEqual(entries.map(e => e[1]).sort(), PUBLIC.map(p => site + p).sort());
       none(entries.filter(([, , date]) => date && !(Date.parse(date) <= Date.now() + 864e5)).map(([, loc, date]) => `${loc}: "${date}" is not a date in the past`));
       assert.match(text('/robots.txt'), /^Allow: \/$/m);
-      assert.ok(text('/robots.txt').includes(`Sitemap: ${site}${base}/sitemap.xml`));
+      assert.ok(text('/robots.txt').includes(`Sitemap: ${site}/sitemap.xml`));
     });
 
     test('old addresses lead to their new place', () => {
       for (const [from, to] of Object.entries(MOVED)) {
         const stub = openPage(text(`${from}.html`));
-        assert.ok(stub.meta('refresh').endsWith(`url=${base}${to}`), `${from} leads to ${stub.meta('refresh')}`);
-        assert.equal(broken(base + to), undefined);
+        assert.ok(stub.meta('refresh').endsWith(`url=${to}`), `${from} leads to ${stub.meta('refresh')}`);
+        assert.equal(broken(to), undefined);
         assert.ok(text('/_redirects').includes(`${from} ${to} 301\n`), `${from} is missing in _redirects`);
       }
     });
@@ -145,7 +139,7 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
       assert.equal(of('/rise-and-read', 'FAQPage')[0].mainEntity.length, riseread.faq.items.length);
       assert.deepEqual(of('/services', 'Service').map(s => s.name), services.services.map(s => s.title));
       assert.equal(of('/about', 'ProfilePage')[0].mainEntity.name, content.founder.name);
-      for (const path of ['/register', '/rise-and-read', '/services', '/about']) assert.equal(of(path, 'BreadcrumbList')[0].itemListElement.at(-1).item, site + base + path);
+      for (const path of ['/register', '/rise-and-read', '/services', '/about']) assert.equal(of(path, 'BreadcrumbList')[0].itemListElement.at(-1).item, site + path);
       for (const doc of ['privacy', 'terms']) assert.equal(of(`/${doc}`, 'WebPage')[0].name, legal[doc].seo.title);
     });
   });
@@ -157,7 +151,7 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
       if (/^mailto:/.test(to)) return !/^mailto:[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(to) && `the link "${a.label}": ${to} is not an email address`;
       if (/^tel:/.test(to)) return !/^tel:\+?\d{8,15}$/.test(to) && `the link "${a.label}": ${to} is not a phone number`;
       if (/^http:/.test(to)) return `the link "${a.label}" goes to ${to}, which isn't secure (use https)`;
-      const problem = broken(to.startsWith('#') ? base + path + to : to);
+      const problem = broken(to.startsWith('#') ? path + to : to);
       return problem && `the link "${a.label}": ${problem}`;
     })));
 
@@ -182,7 +176,7 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
 
     test('the pages stay light', t => everyPage((page, path) => {
       const own = [...page.all('link').filter(l => l.attrs.rel === 'stylesheet').map(l => l.attrs.href), ...page.all('script').map(s => s.attrs.src), ...page.all('img').map(i => i.attrs.src)].filter(src => src?.startsWith('/'));
-      const kb = Math.round([fileOf(path), ...new Set(own.map(src => join(folder, src.slice(base.length))))].reduce((sum, f) => sum + statSync(f).size, 0) / 1024);
+      const kb = Math.round([fileOf(path), ...new Set(own.map(src => join(folder, src)))].reduce((sum, f) => sum + statSync(f).size, 0) / 1024);
       if (kb > 600) warn(t, `${path} is ${kb} KB before compression. Smaller photos make it faster.`);
       return kb > 2048 && `${kb} KB is too heavy for phones. Make the photos smaller.`;
     }));
@@ -223,13 +217,13 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
   test('visitor statistics: on only when there is a token, and then the Privacy page says so', () => everyPage((page, path) => {
     const on = Boolean(settings.analytics?.cloudflareToken), beacons = page.all('script').filter(s => /cloudflareinsights/.test(s.attrs.src ?? ''));
     return [
-      beacons.length !== (on && site === LIVE ? 1 : 0) && `${beacons.length} statistics scripts`,
+      beacons.length !== Number(on) && `${beacons.length} statistics scripts`,
       path === '/privacy' && page.one('main').text.includes(legal.privacy.analyticsNote) !== on && `the note about statistics ${on ? 'is missing' : 'shows while they are off'}`,
     ];
   }));
 
-  test('the team’s edit menu: only on the real site, and only while its script is in the CMS', () => everyPage(page => {
-    const on = Boolean(settings.editMenu?.script) && site === LIVE, file = 'https://app.pagescms.org/api/site-preview.js';
+  test('the team’s edit menu: only while its script is in the CMS', () => everyPage(page => {
+    const on = Boolean(settings.editMenu?.script), file = 'https://app.pagescms.org/api/site-preview.js';
     return [
       page.all('script').filter(s => s.attrs['data-src'] === file).length !== Number(on) && `the edit menu is ${on ? 'missing' : 'there'}`,
       page.all('script').some(s => /pagescms/.test(s.attrs.src ?? '')) && 'visitors would load the edit menu',

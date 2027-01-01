@@ -24,7 +24,7 @@ const pageTitle = title ? t(fullTitle ? title : title + s.titleSuffix) : t(s.def
 const desc = t(description);
 const site = Astro.site ?? new URL(s.siteUrl);
 const canonical = new URL(pagePath(Astro.url), site).href;
-// Only the real address belongs in Google and in the visitor statistics. The preview copy (abxengg.github.io) would compete with it.
+// Only the real address belongs in Google and in the visitor statistics. A copy somewhere else would compete with it.
 const live = site.host === new URL(s.siteUrl).host;
 const hidden = noindex || !live;
 const ogImage = new URL(u(image || s.ogImage), site).href;
