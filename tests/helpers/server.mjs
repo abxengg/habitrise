@@ -1,0 +1,33 @@
+// Serves a build with Cloudflare's own server (wrangler dev), so addresses, redirects and headers behave as they will on habitrise.in.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { root } from './cms.mjs';
+
+const project = fileURLToPath(root);
+const freePort = () => new Promise(resolve => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
+
+async function start(dir) {
+  const port = await freePort();
+  const wrangler = spawn(process.execPath, [join(project, 'node_modules/wrangler/bin/wrangler.js'), 'dev', '--ip', '127.0.0.1', '--port', String(port)], {
+    cwd: dir, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, CI: '1', NODE_ENV: 'test', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' },
+  });
+  let output = '';
+  for (const stream of [wrangler.stdout, wrangler.stderr]) stream.on('data', d => (output += d));
+  const stop = () => new Promise(resolve => { if (wrangler.exitCode !== null) return resolve(); wrangler.once('exit', resolve); wrangler.kill(); });
+  const url = `http://localhost:${port}`;
+  for (const giveUp = Date.now() + 40_000; ; await new Promise(r => setTimeout(r, 100))) {
+    if (await fetch(url).then(r => r.ok, () => false)) return { url, port, stop };
+    if (wrangler.exitCode !== null || Date.now() > giveUp) { await stop(); throw new Error(`Cloudflare's local server didn't start:\n${output}`); }
+  }
+}
+
+/** dir is a folder with wrangler.jsonc and dist/. Returns { url, port, stop() }. */
+export async function serve(dir = project) {
+  // two servers that start in the same instant can pick the same internal port; the next try gets another one
+  for (let tries = 1; ; tries++) {
+    try { return await start(dir); } catch (err) { if (tries === 5 || !/Address already in use/.test(err.message)) throw err; }
+  }
+}

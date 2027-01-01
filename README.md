@@ -44,7 +44,7 @@ you scroll down (and return when you scroll up), and the three contact buttons f
 ```
  Client edits in Pages CMS ──Save──▶ GitHub repo (src/content/*.json)
                                               │
- Client presses "Redeploy site" ─────▶ GitHub Actions: build → deploy → release vX.Y.Z
+ Client presses "Redeploy site" ─────▶ GitHub Actions: build → test → deploy → release vX.Y.Z
                                               │
                                               ▼
                        habitrise.in (Cloudflare) + preview (GitHub Pages)
@@ -102,19 +102,22 @@ Text can include placeholders that fill in automatically, so a price only ever c
 ### Publishing: press "Redeploy site"
 
 **Saving does not publish.** Edits pile up safely until someone presses **Redeploy site** (Pages CMS sidebar →
-**Actions**), then everything saved so far goes live in about a minute. If a build fails, the previous version stays
-live.
+**Actions**), then everything saved so far is tested and goes live in a few minutes. **If a test fails, nothing is
+published**: the site that is live stays as it is, and the run on GitHub says in plain words what to fix and where in the
+CMS. Things that are only worth improving are listed there too, but don't stop a deploy.
 
 Every deploy is a **release**:
 
-1. The site is built and published to **habitrise.in** on Cloudflare, and to the preview at
+1. The site is built and [every test](#tests) runs.
+2. Exactly the files that were tested go to **habitrise.in** on Cloudflare, and to the preview at
    <https://abxengg.github.io/habitrise/>, which is hidden from Google. Until the `CLOUDFLARE_API_TOKEN` secret is set,
    only the preview is updated.
-2. `package.json` moves to the next patch version (1.0.5 → 1.0.6 …), committed as **"Release vX.Y.Z"**.
-3. That commit is tagged `vX.Y.Z`. The tag message says who deployed and lists every change it published.
+3. `package.json` moves to the next patch version (1.0.5 → 1.0.6 …), committed as **"Release vX.Y.Z"**.
+4. That commit is tagged `vX.Y.Z`. The tag message says who deployed and lists every change it published.
 
 A Redeploy with nothing new publishes again without creating a version. Developers can also run the
-**Deploy the website** workflow from the repo's **Actions** tab. Pushing code does **not** deploy by itself. For a
+**Deploy the website** workflow from the repo's **Actions** tab. Pushing code or saving in the CMS runs the tests, but does
+**not** deploy. For a
 bigger version jump (`v1.1.0`, `v2.0.0`), push that tag by hand; the count continues from there.
 
 Workflow: [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
@@ -132,6 +135,9 @@ The **Register**, **Interest** (services), **Rise & Read** sign-up and **Newslet
 
 Tabs and bold headers are created automatically on the first submission. The script also blocks spam bots with a
 hidden field and stops spreadsheet-formula injection.
+
+If the row can't be written, the details are emailed with **NOT SAVED** in the subject, and the visitor is asked to try
+again. Every request that didn't become a row is noted in the **Not saved** tab with the reason, without personal details.
 
 **Status:** connected. The receiver URL is set in *Site settings → Forms → Form receiver URL*.
 
@@ -153,8 +159,8 @@ Full steps are in [`scripts/google-apps-script/SETUP.md`](scripts/google-apps-sc
 The **Deploy form receiver** workflow ([`.github/workflows/apps-script.yml`](.github/workflows/apps-script.yml)) uses
 Google's `clasp` to upload `Code.gs` + `appsscript.json` and update the existing web-app deployment, so the `/exec`
 URL never changes. It runs when anything in `scripts/google-apps-script/` changes on `main`, when Site settings are
-saved in the CMS (so a new notification email goes live), or by hand from the Actions tab. It ends by checking the
-web app still answers.
+saved in the CMS (so a new notification email goes live), or by hand from the Actions tab. It tests the code first and
+ends by checking that the web app still answers.
 
 - **Notification email:** *Site settings → Forms → Email that receives every form submission* in the CMS. (A
   `NOTIFY_EMAIL` script property in Apps Script, if you set one, overrides it.)
@@ -194,7 +200,7 @@ The site is static (no server or database to break into), and the parts that tak
 - **Form receiver (Google Apps Script):** rejects oversized or malformed requests and unknown forms; keeps only
   the fields each form expects; validates email and phone; strips control characters and caps lengths; stores
   anything starting with `= + - @` as text (no spreadsheet formula injection); escapes everything in the email;
-  keeps the subject on one line (no header injection); ignores double-clicks; limits floods to 30 a minute; drops
+  keeps the subject on one line (no header injection); ignores double-clicks; limits floods to 100 a minute; drops
   spam-trap submissions silently; and never returns internal error details.
 
 Tested against script injection, outside scripts, inline handlers, data exfiltration, harmful CMS links, HTML in
@@ -290,13 +296,52 @@ The previous site is on **Vercel** and its sign-up server is on Render, so movin
 **After**
 
 8. Check `/`, `/join` (goes to `/register`), a test registration and the phone layout.
-9. Google Search Console: add `habitrise.in` as a **Domain** property (one TXT record), submit
+9. Visitor statistics: Cloudflare → **Web Analytics** → Add a site → `habitrise.in`. Under **Manage site** choose *Enable with
+   JS Snippet installation* and copy the snippet. Paste it in the CMS (*Site settings → Visitor statistics*), Save, Redeploy.
+10. Google Search Console: add `habitrise.in` as a **Domain** property (one TXT record), submit
    `https://habitrise.in/sitemap.xml`, and ask for indexing of the home page, `/register` and `/rise-and-read`.
-10. Leave the Vercel project in place for a few weeks. To undo the switch, put the old nameservers back.
+11. Leave the Vercel project in place for a few weeks. To undo the switch, put the old nameservers back.
 
 **If Cloudflare has to wait:** set the repo variables `SITE_URL=https://habitrise.in` and `BASE_PATH=/`, add the custom
 domain in Settings → Pages, point the domain's A records at GitHub Pages and Redeploy. This works for a short while, but
 GitHub doesn't allow business sites on Pages long term, and old links use redirect pages instead of real 301s.
+
+---
+
+## Telemetry and audit
+
+| Question | Where to look |
+|---|---|
+| How many people visit, from where, and how fast is it? | Cloudflare → **Web Analytics**. Free, no cookies. Off until the snippet is in *Site settings → Visitor statistics*; the Privacy page then says so by itself |
+| Who signed up, and where did they come from? | The Google Sheet. The **Page** column keeps the full address, so a link like `habitrise.in/register?utm_source=instagram` shows which post worked |
+| Whose sign-up didn't go through? | The **Not saved** tab: when, which form, why. Plus an email with the details when the Sheet couldn't be written |
+| Is the site up, and can it take sign-ups? | The **Health check** looks every 3 hours. If something is wrong it opens an issue in this repo, GitHub emails the person in the repo variable `ALERT_TO`, and it closes the issue once all is well |
+| Who changed which text, and when? | The commits: "Mani changed home.json (via Pages CMS)". Names only, because this repository is public |
+| Who published what, and when? | The [release tags](https://github.com/abxengg/habitrise/tags), and repo page → **Deployments** |
+| Which release is live? | The bottom of any page's source: `data-version` on the `<footer>` |
+| Who has access? | GitHub (Settings → Collaborators), Pages CMS (Collaborators), the Google Sheet (Share), Cloudflare (Manage account → Members). Worth a look every few months |
+
+---
+
+## Tests
+
+`npm test` builds habitrise.in and the preview and runs every test. GitHub runs the same on every save and before every
+deploy ([`test.yml`](.github/workflows/test.yml)). One file at a time: `node --test tests/forms.test.mjs` (after
+`npm run build && npm run build:preview`).
+
+| File in `tests/` | What it makes sure of |
+|---|---|
+| `content` | Everything in the content files can be edited in the CMS, and no setting would break something (prices, links, phone number, form address …) |
+| `site` | Every page, as Google receives it: titles, addresses, headings, links, pictures, prices for search engines, sitemap, old addresses, security policy |
+| `hosting` | Redirects, security headers and the 404 page, on Cloudflare's own server |
+| `pages` | Every page in a real Chrome, on a laptop and a small phone: nothing broken, cut off or hard to read; menus, tabs and dates work |
+| `forms` | Every form from the keyboard to the row in the Sheet and the email: mistakes, double clicks, and what happens when Google or the internet fails |
+| `receiver` | The form receiver: no sign-up is lost, bots and tricks are turned away |
+| `golive` | A copy of the site with Razorpay links and statistics filled in: save first, then the right payment page |
+| `health` | The health check notices outages and raises no false alarms |
+
+The tests read the texts from the content files, so editing a text in the CMS never breaks a test. When you add a page,
+add it to the lists at the top of `tests/site.test.mjs` and `tests/pages.test.mjs`.
 
 ---
 
@@ -324,6 +369,7 @@ npm install
 npm run dev        # http://localhost:4321
 npm run build      # static site in dist/ (targets https://habitrise.in)
 npm run preview    # serve dist/
+npm test           # build everything and run every test (about a minute, needs Google Chrome)
 ```
 
 | What | Where |
@@ -339,7 +385,8 @@ npm run preview    # serve dist/
 | `<head>`, SEO, JSON-LD | `src/layouts/Shell.astro` |
 | Sitemap, robots | `src/pages/sitemap.xml.ts`, `src/pages/robots.txt.ts` |
 | Ads + share image | `scripts/ads/*.html`, rendered by `scripts/ads/render.mjs` |
-| Deploy and release | `.github/workflows/pages.yml` |
+| Tests | `tests/` |
+| Tests, deploy and release, health check | `.github/workflows/` `test.yml`, `pages.yml`, `health.yml` |
 
 **Base path:** the preview on GitHub Pages lives under `/habitrise/`, so internal links and images go through `u()`
 (`src/lib/url.ts`) or `href()`. The workflow builds it with `SITE_URL=https://abxengg.github.io` and
@@ -360,8 +407,8 @@ npm run preview    # serve dist/
 - [ ] Replace the placeholder Services copy and the illustrative Skool card and leaderboard with real details
 - [ ] Founder to review the story text (👤 Founder in the CMS)
 - [ ] Rise & Read: after 1 January 2027, update the start date and the "before 1 January" and "January cohort" texts, or close sign-ups
-- [ ] Rise & Read: students are told to use a code, but the form has no place to enter one
-- [ ] Newsletter: choose who sends the weekly letter and how people unsubscribe; both are promised on the site
+- [ ] Newsletter: it says "coming soon" and collects addresses. Before the first letter, choose who sends it and how people unsubscribe
+- [ ] Visitor statistics: paste the Cloudflare snippet (Site settings → Visitor statistics), then Redeploy
 - [ ] Follow **Going live on habitrise.in** above
 
 ---

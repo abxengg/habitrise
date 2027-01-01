@@ -1,0 +1,50 @@
+name: Health check
+# Every 3 hours: is the site up, findable on Google and able to take sign-ups (scripts/health.mjs)? When something is wrong, this
+# opens an issue assigned to the person below, so GitHub emails them, and closes it again once all is well.
+# To alert someone else, set the repo variable ALERT_TO to their GitHub name.
+# GitHub pauses scheduled workflows after 60 days without any change in the repository; a save in the CMS counts as one.
+
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - id: health
+        continue-on-error: true
+        shell: bash
+        run: node scripts/health.mjs | tee report.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Open or close the alert
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEALTHY: ${{ steps.health.outcome == 'success' }}
+          ALERT_TO: ${{ vars.ALERT_TO || 'AbiXnash' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          alert=$(gh issue list --label outage --state open --limit 1 --json number --jq '.[].number')
+          if [ "$HEALTHY" = true ]; then
+            if [ -n "$alert" ]; then gh issue close "$alert" --comment "All is well again. ($RUN)"; fi
+          elif [ -z "$alert" ]; then
+            gh label create outage --color D73A4A --description "Opened and closed by the health check" --force
+            printf '\n%s\n' "Found by the [health check]($RUN). It looks again every 3 hours and closes this by itself once all is well." >> report.md
+            new() { gh issue create --title "habitrise.in needs attention" --label outage --body-file report.md "$@"; }
+            new --assignee "$ALERT_TO" || new # an unknown name must not stop the alert
+          fi
+      - name: Show the result
+        if: steps.health.outcome == 'failure'
+        run: exit 1

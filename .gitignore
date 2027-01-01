@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-preview/
+dist.sha256
 .astro/
 .DS_Store
 .env
