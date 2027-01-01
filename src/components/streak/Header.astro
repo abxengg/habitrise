@@ -3,7 +3,7 @@
 // The page you're on gets an amber ✱ in the menu and lights up in the tab bar.
 import Brand from './Brand.astro';
 import { u, pagePath } from '../../lib/url';
-import { settings, href } from '../../lib/content';
+import { settings, href, t } from '../../lib/content';
 const h = settings.header;
 
 // tab-bar icon by where the link goes
@@ -16,9 +16,8 @@ const iconFor = (link: string) => {
   return '<circle cx="12" cy="12" r="4"/>';
 };
 // which page is this? (works with the GitHub Pages sub-folder too)
-const clean = (p: string) => p.replace(/\/+$/, '') || '/';
 const here = pagePath(Astro.url);
-const isHere = (link: string) => !link.includes('#') && !/^https?:/.test(link) && clean(u(link)) === here;
+const isHere = (link: string) => u(link) === here;
 
 const navLinks = h.links.filter(l => l.inNav !== false);
 const tabLinks = h.links.filter(l => l.inTabBar !== false);
@@ -37,11 +36,11 @@ const joinHere = isHere(h.buttonHref);
 <!-- phones: app-style tab bar at the bottom, with Join in the middle -->
 <nav class="s-tabbar" aria-label={h.menuLabel}>
   {tabLinks.slice(0, mid).map(l => (
-    <a href={href(l.href)} class:list={{ on: isHere(l.href) }} aria-current={isHere(l.href) ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={iconFor(l.href)} /><span>{l.short || l.label}</span></a>
+    <a href={href(l.href)} class:list={{ on: isHere(l.href) }} aria-current={isHere(l.href) ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={iconFor(t(l.href))} /><span>{l.short || l.label}</span></a>
   ))}
   <a href={href(h.buttonHref)} class:list={['s-tab-join', { on: joinHere }]} aria-current={joinHere ? 'page' : undefined}><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></b><span>{h.tabJoin}</span></a>
   {tabLinks.slice(mid).map(l => (
-    <a href={href(l.href)} class:list={{ on: isHere(l.href) }} aria-current={isHere(l.href) ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={iconFor(l.href)} /><span>{l.short || l.label}</span></a>
+    <a href={href(l.href)} class:list={{ on: isHere(l.href) }} aria-current={isHere(l.href) ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={iconFor(t(l.href))} /><span>{l.short || l.label}</span></a>
   ))}
 </nav>
 

@@ -62,7 +62,7 @@ const jsonLd = [
               <ul>{s.points.slice(0, 3).map((p, pi) => <li style={`--p:${pi}`}>{t(p)}</li>)}</ul>
               <div class="s-svc-foot">
                 <b>{t(s.price)}</b>
-                <a href={href(s.buttonHref)} class:list={['s-btn', s.buttonHref.startsWith('/') ? 's-btn-dark' : 's-btn-line']} data-service={s.title}>{s.button} <span aria-hidden="true">→</span></a>
+                <a href={href(s.buttonHref)} class:list={['s-btn', t(s.buttonHref).startsWith('/') ? 's-btn-dark' : 's-btn-line']} data-service={s.title}>{s.button} <span aria-hidden="true">→</span></a>
               </div>
               </div>
             </article>
@@ -96,7 +96,7 @@ const jsonLd = [
             <span class="s-qf-icon" aria-hidden="true">✉️</span>
             <div><small>{f.formLabel}</small><b>{f.formCount}</b></div>
             <div class="s-qf-meter">
-              <span data-qf-count aria-live="polite">{f.progressLabel.replace('{n}', '0').replace('{total}', '5')}</span>
+              <span data-qf-count aria-live="polite">{t(f.progressLabel).replace('{n}', '0').replace('{total}', '5')}</span>
               <i><b data-qf-bar></b></i>
             </div>
           </div>

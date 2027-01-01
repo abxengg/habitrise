@@ -1,7 +1,7 @@
-// Content Security Policy for a static site (GitHub Pages can't send security headers, so it goes in a
-// <meta> tag). After the build, every inline <script> on each page is hashed and only those exact scripts
+// Content Security Policy for a static site, in a <meta> tag so that it works on any host. After the build, every inline <script> on each page is hashed and only those exact scripts
 // (plus the site's own files) may run. Injected <script> tags, inline event handlers and scripts from
-// other sites are blocked, and forms may only send data to the Google Apps Script receiver.
+// other sites are blocked, and forms may only send data to the Google Apps Script receiver. Pages with the visitor
+// statistics script (src/lib/analytics.ts) may also load that one file and report to Cloudflare.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,13 +30,14 @@ export default function csp() {
             if (/\bsrc=/.test(attrs) || /application\/ld\+json/.test(attrs)) continue; // files are allowed by 'self'; JSON-LD never runs
             hashes.add(`'sha256-${createHash('sha256').update(m[2], 'utf8').digest('base64')}'`);
           }
+          const stats = html.includes('https://static.cloudflareinsights.com/beacon.min.js');
           const policy = [
             "default-src 'self'",
-            `script-src 'self' ${[...hashes].join(' ')}`.trim(),
+            ['script-src', "'self'", ...hashes, ...(stats ? ['https://static.cloudflareinsights.com/beacon.min.js'] : [])].join(' '),
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com",
             "img-src 'self' data:",
-            `connect-src 'self' ${receiverOrigins().join(' ')}`,
+            ['connect-src', "'self'", ...receiverOrigins(), ...(stats ? ['https://cloudflareinsights.com'] : [])].join(' '),
             "form-action 'self'",
             "base-uri 'self'",
             "object-src 'none'",

@@ -6,10 +6,10 @@ import { settings } from '../../lib/content';
 interface Props { tone?: 'dark' | 'light'; tagline?: boolean; class?: string }
 const { tone = 'dark', tagline = false, class: cls } = Astro.props;
 ---
-<a href={u('/')} class:list={['s-brand', `s-brand-${tone}`, cls]} aria-label={`${settings.brand.name} home`}>
+<a href={u('/')} class:list={['s-brand', `s-brand-${tone}`, cls]} aria-label={`${settings.brand.name}${tagline ? ` ${settings.brand.taglineUpper}` : ''}, home`}>
   <img src={u(`/img/brand/mark-${tone === 'dark' ? 'black' : 'white'}.png`)} alt="" width="215" height="256" />
   <span class="s-word">
-    <span>{settings.brand.wordmark}</span>
+    <span>{settings.brand.wordmark}</span>{' '}
     {tagline && <small>{settings.brand.taglineUpper}</small>}
   </span>
 </a>

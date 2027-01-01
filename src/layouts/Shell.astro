@@ -3,6 +3,7 @@
 // Text comes from the page's "seo" block in src/content/*.json (editable in the CMS).
 import { u, pagePath } from '../lib/url';
 import { settings, founder, t } from '../lib/content';
+import { analyticsToken } from '../lib/analytics';
 
 interface Props {
   title?: string;            // page title; the site suffix is added unless `fullTitle` is set
@@ -22,8 +23,9 @@ const pageTitle = title ? t(fullTitle ? title : title + s.titleSuffix) : t(s.def
 const desc = t(description);
 const site = Astro.site ?? new URL(s.siteUrl);
 const canonical = new URL(pagePath(Astro.url), site).href;
-// Only the real address belongs in Google. The preview copy (abxengg.github.io) would compete with it.
-const hidden = noindex || site.host !== new URL(s.siteUrl).host;
+// Only the real address belongs in Google and in the visitor statistics. The preview copy (abxengg.github.io) would compete with it.
+const live = site.host === new URL(s.siteUrl).host;
+const hidden = noindex || !live;
 const ogImage = new URL(u(image || s.ogImage), site).href;
 const ogAlt = imageAlt || s.ogImageAlt;
 const home = new URL(u('/'), site).href;
@@ -102,5 +104,6 @@ const schemas = [org, website, ...jsonLd];
     <a href="#main" class="s-skip">{settings.header.skipLabel}</a>
     <slot />
     <script is:inline>console.log('%c HabitRise %c crafted by ABX · https://theabx.in ', 'background:#f8af3c;color:#121212;font-weight:800;padding:4px 6px;border-radius:4px 0 0 4px', 'background:#121212;color:#f8af3c;padding:4px 6px;border-radius:0 4px 4px 0');</script>
+    {live && analyticsToken && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analyticsToken })}></script>}
   </body>
 </html>

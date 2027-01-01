@@ -10,4 +10,4 @@ Location: Tamil Nadu, India
 Standards: HTML5, CSS3
 Components: Astro
 Content: Pages CMS
-Hosting: GitHub Pages
+Hosting: Cloudflare
