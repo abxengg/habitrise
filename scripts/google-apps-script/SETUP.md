@@ -2,7 +2,9 @@
 
 All the forms (Register, "I'm interested", the Rise & Read sign-up and the newsletter signup) send their details here. Each submission becomes a
 row in a Google Sheet **first**, then an email is sent. The last column, **Email status**, shows
-`sent`, or `failed: <reason>` if the email couldn't go out — the row is saved either way.
+`sent`, or `failed: <reason>` if the email couldn't go out — the row is saved either way. If the row itself can't be
+written, the details are emailed with "NOT SAVED" in the subject. The **Not saved** tab notes every request that didn't
+become a row and why, without personal details.
 
 1. **Create the Sheet.** Open <https://sheets.new> with the Google account that should own the data.
    Name it, e.g. "HabitRise registrations".
@@ -14,7 +16,7 @@ row in a Google Sheet **first**, then an email is sent. The last column, **Email
    Click **Deploy**, approve the permissions (Sheets + send email as you), and copy the
    **Web app URL** (it ends in `/exec`).
 4. **Paste the URL into the CMS.** Pages CMS → **Site settings** → *Forms* → *Form receiver URL*
-   → paste → **Save**, then press **Redeploy site** (sidebar → Actions). About a minute later all the forms work.
+   → paste → **Save**, then press **Redeploy site** (sidebar → Actions). A few minutes later all the forms work.
 5. **Test.** Submit the Interest form on /services. A row should appear in the "Interest" tab and
    an email should arrive.
 
