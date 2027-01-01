@@ -35,24 +35,24 @@
     "countryCode": "+91"
   },
   "newsletter": {
-    "title": "The 6 AM letter",
-    "text": "One short email a week: a habit idea, a reading pick and the next cohort date. No spam, ever.",
+    "title": "The 6 AM letter is coming soon",
+    "text": "Habit ideas, reading picks and cohort dates by email. Leave your address and we'll write to you when it starts.",
     "nameLabel": "First name",
     "namePlaceholder": "First name",
     "emailLabel": "Email",
     "emailPlaceholder": "Your email address",
-    "button": "Subscribe",
-    "sending": "Subscribing…",
-    "success": "You're in! Look out for the next 6 AM letter.",
-    "error": "Couldn't subscribe you right now. Please try again.",
-    "notConfigured": "Newsletter signups open soon — follow us on Instagram meanwhile.",
-    "note": "Unsubscribe anytime with one click.",
-    "subscribedAs": "Subscribed as",
-    "thanks": "Thank you! Your first 6 AM letter arrives next Monday.",
-    "another": "Subscribe another email",
+    "button": "Notify me",
+    "sending": "Adding you…",
+    "success": "You're on the list! We'll write to you when the 6 AM letter starts.",
+    "error": "Couldn't add you right now. Please try again.",
+    "notConfigured": "Coming soon. Follow us on Instagram meanwhile.",
+    "note": "One email when it starts. No spam.",
+    "subscribedAs": "On the list as",
+    "thanks": "Thank you! We'll write to you when the first letter goes out.",
+    "another": "Add another email",
     "toLabel": "To",
     "stamp": "6:00 AM",
-    "postmark": "Every Monday"
+    "postmark": "Coming soon"
   },
   "contact": {
     "email": "manimitit@gmail.com",
@@ -218,6 +218,9 @@
     "locale": "en_IN",
     "twitterHandle": "",
     "googleVerification": ""
+  },
+  "analytics": {
+    "cloudflareToken": ""
   },
   "dates": {
     "nextCohortPrefix": "Monday, ",
