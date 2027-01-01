@@ -57,7 +57,7 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
 
   describe('search engines', () => {
     test('every page has its own title and description', () => {
-      everyPage((page, path) => [
+      everyPage(page => [
         !page.one('title')?.text && 'no title',
         !page.meta('description') && 'no description',
       ]);
@@ -132,8 +132,8 @@ for (const { name, dir, site, base } of builds) describe(`the pages of ${name}`,
     }));
 
     test('prices are the ones in the CMS', () => {
-      const offers = of('/register', 'Course')[0].offers.map(o => [o.category, o.price, o.priceCurrency]);
-      assert.deepEqual(offers, [settings.pricing.student, settings.pricing.others].map(p => [p.label, p.price, 'INR']));
+      const offers = of('/register', 'Course')[0].offers.map(o => [o.category, o.price, o.priceCurrency, Boolean(o.availability)]);
+      assert.deepEqual(offers, [settings.pricing.student, settings.pricing.others].map(p => [p.label, p.price, 'INR', Boolean(p.paymentUrl)]), 'a plan is only "available" once it can be paid');
       const reading = of('/rise-and-read', 'Course')[0];
       assert.deepEqual(reading.offers.map(o => o.category), riseread.pricing.plans.map(p => p.name));
       none(reading.offers.filter((o, i) => !String(riseread.pricing.plans[i].price).replace(/\D/g, '').includes(o.price || '')).map(o => `${o.category}: ${o.price}`));

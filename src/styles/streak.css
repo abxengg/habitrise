@@ -526,6 +526,7 @@ mark.b::before { background: #c9d6ff; }
 .s-form textarea { resize: vertical; }
 .s-form-wide { grid-column: 1 / -1; }
 .s-form button:disabled { opacity: .6; cursor: wait; }
+.s-form [data-next]:disabled { opacity: 1; cursor: default; background: var(--line); color: var(--ink-2); box-shadow: none; transform: none; } /* "Stay tuned!" */
 .s-form-status { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--soft); font-weight: 600; }
 .s-form-status[data-kind="ok"] { background: #dcf7ea; }
 .s-form-status[data-kind="err"] { background: #ffe9e3; }
@@ -646,6 +647,7 @@ mark.b::before { background: #c9d6ff; }
 .s-wz-count { font-size: 13px; font-weight: 700; color: var(--ink-3); }
 .s-wz-form .s-form-status { margin-top: var(--s-2); }
 .s-wz-form .s-rg-secure { margin-top: var(--s-2); }
+.s-rg-secure a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 /* chips (occupation, source) */
 .s-chips > span { display: block; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
 .s-chips > div { display: flex; flex-wrap: wrap; gap: 8px; }

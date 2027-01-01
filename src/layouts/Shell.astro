@@ -42,7 +42,7 @@ const org = {
   email: settings.contact.email,
   founder: { '@type': 'Person', name: founder.name, url: new URL(u('/about'), site).href },
   sameAs: Object.values(settings.socials).filter(Boolean),
-  contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: settings.contact.email, url: settings.contact.whatsapp, availableLanguage: ['English', 'Tamil'] },
+  contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: settings.contact.email, url: settings.contact.whatsapp, availableLanguage: settings.contact.languages },
 };
 const website = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': home + '#website', name: settings.brand.name, url: home, publisher: { '@id': home + '#org' }, inLanguage: 'en-IN' };
 const schemas = [org, website, ...jsonLd];

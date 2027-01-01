@@ -219,8 +219,13 @@ Set in *Site settings → Prices & payment links*:
 | Regular (struck through) | ~~₹999~~ | Shown as the early-bird comparison |
 
 Prices appear **only on `/register`** (and Rise & Read's own plans on `/rise-and-read`); the rest of the site and the share image have none. After the form is saved,
-the visitor gets a "Seat reserved" stamp and is sent to the **Razorpay payment link for their plan**. Until a link is
-pasted, they see "we'll send your payment link on WhatsApp" instead.
+the visitor gets a "Seat reserved" stamp and is sent to the **Razorpay payment link for their plan**.
+
+**A plan without a link can't be booked yet.** Its button is off and says "Stay tuned!", with a line that leads to WhatsApp.
+Paste the link, Save and Redeploy, and the button works; empty it again to close a plan. The texts are in *Pricing & Register
+page → Registration form*. Rise & Read has no payment step, so its seats can always be reserved.
+
+Use a Razorpay **Payment Page** for each plan. A Payment *Link* is made for one customer and can be paid only once.
 
 ---
 
@@ -338,6 +343,7 @@ deploy ([`test.yml`](.github/workflows/test.yml)). One file at a time: `node --t
 | `forms` | Every form from the keyboard to the row in the Sheet and the email: mistakes, double clicks, and what happens when Google or the internet fails |
 | `receiver` | The form receiver: no sign-up is lost, bots and tricks are turned away |
 | `golive` | A copy of the site with Razorpay links and statistics filled in: save first, then the right payment page |
+| `cms` | Every word on the site can be changed in the CMS, and emptying a text never breaks the site |
 | `health` | The health check notices outages and raises no false alarms |
 
 The tests read the texts from the content files, so editing a text in the CMS never breaks a test. When you add a page,
@@ -400,7 +406,7 @@ npm test           # build everything and run every test (about a minute, needs 
 - [x] Forms connected to the Google Sheet with email notifications
 - [x] Form receiver deploys automatically from the repo (adds the Rise & Read tab and the security checks on first run)
 - [ ] Rise & Read: confirm prices (Free / ₹199 / ₹499), the first book, the vision-board session date and the weekly live-session time
-- [ ] Paste both **Razorpay payment links** (Site settings → Prices & payment links), then Redeploy
+- [ ] Paste both **Razorpay payment links** (Site settings → Prices & payment links), then Redeploy. Until then the button says "Stay tuned!" and nobody can register
 - [ ] Give the client access to Pages CMS
 - [ ] Mani to review the Privacy Policy and Terms (especially cancellations and refunds) in ⚖️ Privacy & Terms
 - [ ] Confirm the member stories are from real members (copied from the old site)

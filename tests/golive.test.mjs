@@ -5,7 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { startSite, until } from './helpers/browser.mjs';
-import { cms, content } from './helpers/cms.mjs';
+import { content } from './helpers/cms.mjs';
+import { openPage } from './helpers/html.mjs';
 import { buildVariant } from './helpers/variant.mjs';
 
 const TOKEN = '0123456789abcdef0123456789abcdef';
@@ -66,13 +67,19 @@ describe('with the Razorpay links in the CMS', { concurrency: 2 }, () => {
     assert.match(page.url(), /\/register$/);
   });
 
-  test('a link that isn’t a secure web address is never followed', async t => {
-    const { page } = await open(t, '/register', { others: cloudflare });
-    await page.locator('#panel-habitrise form').evaluate(form => (form.dataset.payStudent = 'javascript:document.title="hacked"'));
-    const panel = await registerFor(page, 'student');
-    await until(async () => (await panel.locator('[data-status]').textContent()) === content.register.form.noPaymentLink, 'no message shows');
-    await page.waitForTimeout(1300);
-    assert.notEqual(await page.title(), 'hacked');
+  test('a link that isn’t a secure web address counts as no link', async t => {
+    for (const odd of ['javascript:document.title="hacked"', 'http://razorpay.example/pay', 'razorpay.example/pay']) {
+      const { page } = await open(t, '/register?plan=student', { others: cloudflare });
+      await page.locator('#panel-habitrise form').evaluate((form, link) => { form.dataset.payStudent = link; form.dispatchEvent(new Event('change')); }, odd);
+      assert.equal(await page.locator('#panel-habitrise [data-next]').isEnabled(), false, odd);
+    }
+  });
+
+  test('with a link for students only, their plan is chosen from the start', async () => {
+    const { dist } = await build(files => { files.settings.pricing.student.paymentUrl = PAY.student; files.settings.pricing.others.paymentUrl = ''; });
+    const page = openPage(readFileSync(join(dist, 'register.html'), 'utf8'));
+    assert.equal(page.one(el => el.attrs.name === 'plan' && 'checked' in el.attrs).attrs.value, 'student');
+    assert.ok(!('disabled' in page.one(el => 'data-next' in el.attrs).attrs));
   });
 });
 
@@ -92,15 +99,4 @@ describe('with the visitor statistics on', { concurrency: 4 }, () => {
     const { dist } = await build(fillIn, { SITE_URL: 'https://abxengg.github.io', BASE_PATH: '/habitrise' });
     for (const file of readdirSync(dist, { recursive: true }).filter(f => f.endsWith('.html'))) assert.doesNotMatch(readFileSync(join(dist, file), 'utf8'), /cloudflareinsights/, file);
   });
-});
-
-test('the site still builds when the client empties every text that isn’t required', async () => {
-  const empty = structuredClone(content);
-  const clear = (fields, data) => fields.forEach(f => {
-    if (!data || f.required || ['number', 'boolean'].includes(f.type)) return;
-    if (f.type === 'object') return (f.list ? data[f.name] : [data[f.name]])?.forEach(d => clear(f.fields, d));
-    data[f.name] = f.list ? data[f.name]?.map(() => '') : '';
-  });
-  cms.content.forEach(e => clear(e.fields, empty[e.name]));
-  await build(files => Object.assign(files, empty));
 });

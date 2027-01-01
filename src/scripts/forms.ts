@@ -3,11 +3,11 @@
 //   data-endpoint   Google Apps Script web-app URL (settings.json → forms.endpoint)
 //   data-kind       "register" | "interest" | "newsletter"  (which Sheet tab the row goes to)
 //   data-msg-*      status messages
-//   data-pay-*      Razorpay links per plan (register only)
+//   data-pay-*      Razorpay links per plan (register only); without one, that plan can't be booked yet
 // Submissions are sent as text/plain JSON so the browser doesn't need a CORS preflight;
 // Apps Script answers with JSON the page can read.
 
-type Msgs = { sending: string; success?: string; error: string; notConfigured: string; redirecting?: string; noPaymentLink?: string };
+type Msgs = { sending: string; success?: string; error: string; notConfigured: string; redirecting?: string };
 
 function status(form: HTMLFormElement, text: string, kind: 'info' | 'ok' | 'err') {
   const el = form.querySelector<HTMLElement>('[data-status]');
@@ -39,6 +39,10 @@ function wirePhones(root: ParentNode) {
 // only send people to a real https payment page (never javascript: or other schemes)
 const safeUrl = (u?: string) => { try { const x = new URL(u || ''); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
 
+/** Where the chosen plan is paid. Empty while that plan has no Razorpay link in the CMS. */
+export const payLink = (form: HTMLFormElement) =>
+  safeUrl(form.querySelector<HTMLInputElement>('input[name="plan"]:checked')?.value === 'student' ? form.dataset.payStudent : form.dataset.payOthers);
+
 export function wireForms() {
   wirePhones(document);
   document.querySelectorAll<HTMLFormElement>('form[data-hr-form]').forEach(form => {
@@ -50,7 +54,7 @@ export function wireForms() {
     form.addEventListener('change', e => { const i = e.target as HTMLInputElement; if (/^(text|textarea)$/.test(i.type)) i.value = i.value.trim(); });
     const msgs: Msgs = {
       sending: d.msgSending ?? 'Sending…', success: d.msgSuccess, error: d.msgError ?? 'Something went wrong.',
-      notConfigured: d.msgNotConfigured ?? 'This form is not connected yet.', redirecting: d.msgRedirecting, noPaymentLink: d.msgNoPaymentLink,
+      notConfigured: d.msgNotConfigured ?? 'This form is not connected yet.', redirecting: d.msgRedirecting,
     };
 
     // Students (student plan, or "I am a: Student"): the email becomes "Personal email" and an optional
@@ -102,6 +106,8 @@ export function wireForms() {
       if (data.website) return; // honeypot: bots fill hidden fields
       delete data.website;
       if (!d.endpoint) { status(form, msgs.notConfigured, 'err'); return; }
+      const link = d.kind === 'register' ? payLink(form) : '';
+      if (d.kind === 'register' && !link) return; // not open yet; the button is off and says so
 
       const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
       if (button) button.disabled = true;
@@ -120,18 +126,11 @@ export function wireForms() {
         }
         if (!out.ok) throw new Error(out.error || 'save failed');
 
-        if (d.kind === 'register') {
-          const link = safeUrl(data.plan === 'student' ? d.payStudent : d.payOthers);
-          form.dispatchEvent(new CustomEvent('hr:saved')); // the live ticket gets its "Seat reserved" stamp
-          if (link) {
-            status(form, msgs.redirecting ?? msgs.sending, 'ok');
-            setTimeout(() => (location.href = link), 1100); // let the stamp land first
-          } else {
-            status(form, msgs.noPaymentLink ?? msgs.success ?? '', 'ok');
-            form.reset(); syncPlan(); form.dispatchEvent(new Event('input'));
-          }
+        form.dispatchEvent(new CustomEvent('hr:saved', { detail: data })); // lets the page celebrate (the ticket's stamp, the letter flies off, a chat reply…)
+        if (link) {
+          status(form, msgs.redirecting ?? msgs.sending, 'ok');
+          setTimeout(() => (location.href = link), 1100); // let the stamp land first
         } else {
-          form.dispatchEvent(new CustomEvent('hr:saved', { detail: data })); // lets the page celebrate (letter flies off, chat reply…)
           status(form, msgs.success ?? '', 'ok');
           form.reset();
         }

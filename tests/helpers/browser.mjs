@@ -23,8 +23,10 @@ export async function until(check, message, ms = 15_000) {
   for (const giveUp = Date.now() + ms; !(await check()); await new Promise(r => setTimeout(r, 40))) assert.ok(Date.now() < giveUp, message);
 }
 
-/** Cloudflare's visitor statistics are on the pages once there is a token in the CMS; the tests don't add visits to them. */
+/** Other sites the pages may contact. The tests don't add visits to Cloudflare's statistics, and the pretend payment page never opens. */
+export const PAYMENT_PAGE = 'https://razorpay.example/pay';
 const quiet = {
+  'razorpay.example': route => route.fulfill({ status: 204 }),
   'static.cloudflareinsights.com': route => route.fulfill({ contentType: 'text/javascript', body: '' }),
   'cloudflareinsights.com': route => route.fulfill({ status: 204 }),
 };

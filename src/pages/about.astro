@@ -25,7 +25,7 @@ const jsonLd = [
       image: abs(founder.photos.about),
       worksFor: { '@id': abs('/') + '#org' },
       sameAs: [settings.socials.linkedin, settings.socials.youtube].filter(Boolean),
-      knowsAbout: ['Habit formation', 'Morning routines', 'Productivity', 'Career counselling', 'Project management'],
+      knowsAbout: founder.topics,
     },
   },
   {
