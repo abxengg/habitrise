@@ -6,7 +6,7 @@
 
 **Build the system.** The website for the 21-day 6 AM habit challenge.
 
-[Live site](https://abxengg.github.io/habitrise/) · [Edit content](https://app.pagescms.org) · [Releases](https://github.com/abxengg/habitrise/tags)
+[Live site](https://habitrise.theabx.workers.dev) · [Edit content](https://app.pagescms.org/github/abxengg/habitrise/main) · [Releases](https://github.com/abxengg/habitrise/tags)
 
 </div>
 
@@ -59,7 +59,7 @@ you scroll down (and return when you scroll up), and the three contact buttons f
 ## Editing the website (Pages CMS)
 
 Every word on the site, including buttons, labels, placeholders, form messages, SEO text and the 404 page, lives in
-`src/content/*.json` and is edited in **[Pages CMS](https://app.pagescms.org)**. The editing screens are defined in
+`src/content/*.json` and is edited in **[Pages CMS](https://app.pagescms.org/github/abxengg/habitrise/main)**. The editing screens are defined in
 [`.pages.yml`](.pages.yml).
 
 ### Giving someone access
@@ -68,7 +68,7 @@ The Pages CMS GitHub App must be installed on `abxengg/habitrise` once, by the r
 with the `abxengg` GitHub account, install the app for this repository, and open the project. After that, add editors
 in either of these ways:
 
-- **By email (no GitHub account needed):** in Pages CMS, open the project's **Settings → Collaborators** and invite
+- **By email (no GitHub account needed):** in Pages CMS, open the project's **Collaborators** page and invite
   their email. They sign in with a link sent to their inbox.
 - **By GitHub account:** in the repo's **Settings → Collaborators → Add people**, give them **Write** access. They sign
   in to Pages CMS with GitHub.
@@ -114,8 +114,8 @@ Text can include placeholders that fill in automatically, so a price only ever c
 
 ### Publishing: press "Redeploy site"
 
-**Saving does not publish.** Edits pile up safely until someone presses **Redeploy site** (Pages CMS sidebar →
-**Actions**), then everything saved so far is tested and goes live in a few minutes. **If a test fails, nothing is
+**Saving does not publish.** Edits pile up safely until someone presses **Redeploy site** (in the
+side menu of Pages CMS), then everything saved so far is tested and goes live in a few minutes. **If a test fails, nothing is
 published**: the site that is live stays as it is, and the run on GitHub says in plain words what to fix and where in the
 CMS. Things that are only worth improving are listed there too, but don't stop a deploy.
 
@@ -317,7 +317,7 @@ The previous site is on **Vercel** and its sign-up server is on Render, so movin
 
 8. Check `/`, `/join` (goes to `/register`), a test registration and the phone layout. In `.pages.yml`, change
    `settings` → `site` → `url` to `https://habitrise.in`, so **Open page** and **Edit this page** work there, and in the
-   admin dashboard `siteUrl` at the top of `src/Code.gs`.
+   admin dashboard `siteUrl` at the top of `src/Code.gs`. Also the **Live site** link at the top of this README.
 9. Visitor statistics: Cloudflare → **Web Analytics** → Add a site → `habitrise.in`. Under **Manage site** choose *Enable with
    JS Snippet installation* and copy the snippet. Paste it in the CMS (*Site settings → Visitor statistics*), Save, Redeploy.
 10. Google Search Console: add `habitrise.in` as a **Domain** property (one TXT record), submit
