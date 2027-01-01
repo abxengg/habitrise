@@ -155,7 +155,9 @@ describe('the home page', { concurrency: 4 }, () => {
 
   test('with animations on, everything appears and the numbers end up right', async t => {
     const { page } = await open(t, '/', { motion: true });
-    for (let y = 0; y < await page.evaluate(() => document.body.scrollHeight); y += 500) { await page.evaluate(to => scrollTo({ top: to, behavior: 'instant' }), y); await page.waitForTimeout(40); }
+    await page.evaluate(async () => { // down the page, letting the browser draw at every stop
+      for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo({ top: y, behavior: 'instant' }); for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); }
+    });
     await until(async () => (await page.locator('.rv:not(.in)').count()) === 0, 'some parts never appear');
     const numbers = list => list.map(v => tidy(v).replaceAll(',', '')).join(' | ');
     await until(async () => numbers(await page.locator('.s-bento .s-stat b').allTextContents()) === numbers(home.stats.map(s => s.value)), 'the numbers don’t end at the values from the CMS');

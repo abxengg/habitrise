@@ -14,7 +14,7 @@ const PAY = { student: 'https://razorpay.example/habitrise-student', others: 'ht
 const fillIn = ({ settings }) => {
   settings.pricing.student.paymentUrl = PAY.student;
   settings.pricing.others.paymentUrl = PAY.others;
-  settings.analytics.cloudflareToken = SNIPPET; // people paste the whole thing
+  settings.analytics = { cloudflareToken: SNIPPET }; // people paste the whole thing
 };
 
 const copies = [];
