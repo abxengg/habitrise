@@ -4,8 +4,7 @@ import csp from './integrations/csp.mjs';
 import hosting from './integrations/hosting.mjs';
 
 // Static output: `npm run build` writes plain HTML/CSS/JS to dist/.
-// Defaults target habitrise.in (site root). The GitHub Pages preview builds with
-// SITE_URL=https://abxengg.github.io and BASE_PATH=/habitrise instead.
+// It is made for habitrise.in. For a copy at another address, set SITE_URL=https://example.com and, for a sub-folder, BASE_PATH=/folder.
 const base = process.env.BASE_PATH || '/';
 const at = (/** @type {string} */ path) => base.replace(/\/$/, '') + path;
 

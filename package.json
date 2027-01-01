@@ -9,8 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "build:preview": "SITE_URL=${PREVIEW_SITE_URL:-https://abxengg.github.io} BASE_PATH=${PREVIEW_BASE_PATH:-/habitrise} astro build --outDir dist-preview",
-    "test": "npm run check && npm run build && npm run build:preview && npm run test:only",
+    "test": "npm run check && npm run build && npm run test:only",
     "test:only": "node --test --test-timeout=180000 --test-reporter=spec tests/*.test.mjs"
   },
   "dependencies": {

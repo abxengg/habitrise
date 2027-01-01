@@ -98,9 +98,14 @@ describe('with the visitor statistics on', { concurrency: 4 }, () => {
     assert.ok(await page.getByText(content.legal.privacy.analyticsNote).isVisible());
   });
 
-  test('the preview copy counts nothing', async () => {
-    const { dist } = await build(fillIn, { SITE_URL: 'https://abxengg.github.io', BASE_PATH: '/habitrise' });
-    for (const file of readdirSync(dist, { recursive: true }).filter(f => f.endsWith('.html'))) assert.doesNotMatch(readFileSync(join(dist, file), 'utf8'), /cloudflareinsights/, file);
+  test('a copy of the site at another address counts nothing, stays out of Google and keeps its links to itself', async () => {
+    const { dist } = await build(fillIn, { SITE_URL: 'https://example.com', BASE_PATH: '/copy' });
+    for (const file of readdirSync(dist, { recursive: true }).filter(f => f.endsWith('.html'))) {
+      const html = readFileSync(join(dist, file), 'utf8'), page = openPage(html);
+      assert.doesNotMatch(html, /cloudflareinsights|pagescms/, file);
+      assert.match(page.meta('robots') ?? '', /noindex/, file);
+      assert.deepEqual(page.all('a').map(a => a.attrs.href).filter(to => to.startsWith('/') && !/^\/copy(\/|$|#)/.test(to)), [], file);
+    }
   });
 });
 

@@ -2,7 +2,7 @@
 // GitHub shows it at the top of the run, which is where "Redeploy site" in the CMS leads.
 export default async function* summary(events) {
   let passed = 0;
-  const failed = new Map(), warnings = new Set(); // the same mistake on habitrise.in and the preview is one mistake
+  const failed = new Map(), warnings = new Set(); // each mistake once
   for await (const { type, data } of events) {
     if (type === 'test:diagnostic' && data.message.startsWith('⚠ ')) warnings.add(data.message.slice(2));
     if (!/^test:(pass|fail)$/.test(type) || data.details.type === 'suite' || data.skip) continue;

@@ -5,12 +5,9 @@ name: Deploy the website
 # "Release vX.Y.Z" and tagged; the tag message lists every change since the previous version. A Redeploy with no new changes adds no version.
 # For a bigger jump (v1.1.0, v2.0.0), push that tag by hand; the count continues from there.
 #
-# First the site is built and every test runs (test.yml). If one fails, nothing is published. If all pass, exactly the
-# files that were tested go out, in two copies:
-#   live     habitrise.in on Cloudflare. Needs the repo secret CLOUDFLARE_API_TOKEN (account permissions
-#            Workers Scripts: Edit and Account Settings: Read). Skipped with a note until the secret is there.
-#   preview  https://abxengg.github.io/habitrise/ on GitHub Pages, hidden from Google.
-# To serve habitrise.in from GitHub Pages instead, set the repo variables SITE_URL=https://habitrise.in and BASE_PATH=/
+# First the site is built and every test runs (test.yml). If one fails, nothing is published. If all pass, exactly the files
+# that were tested go to Cloudflare. That needs the repo secret CLOUDFLARE_API_TOKEN (account permissions Workers Scripts: Edit
+# and Account Settings: Read).
 
 on:
   workflow_dispatch:
@@ -24,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: false
 
 jobs:
@@ -34,30 +31,20 @@ jobs:
     with:
       keep: true
 
-  cloudflare:
-    name: Is Cloudflare connected?
-    runs-on: ubuntu-latest
-    permissions: {}
-    outputs:
-      ready: ${{ steps.check.outputs.ready }}
-    steps:
-      - id: check
-        env:
-          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -n "$TOKEN" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"; else
-            echo "::notice::Only the preview will be updated. Add the CLOUDFLARE_API_TOKEN secret to publish habitrise.in."; fi
-
   live:
     name: habitrise.in (Cloudflare)
-    needs: [test, cloudflare]
-    if: needs.cloudflare.outputs.ready == 'yes'
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: # keeps the history of every publish: repo page → Deployments
       name: habitrise.in
-      url: https://habitrise.in
+      url: ${{ steps.publish.outputs.url || 'https://habitrise.in' }}
     steps:
+      - name: Is Cloudflare connected?
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::Nothing was published: the repo secret CLOUDFLARE_API_TOKEN is missing."; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -98,25 +85,9 @@ jobs:
         shell: bash
         run: node scripts/health.mjs "$URL" "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  preview:
-    name: Preview (GitHub Pages)
-    needs: [test, live]
-    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.live.result == 'success' || needs.live.result == 'skipped') }}
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
   version:
     name: Release version (patch + 1)
-    needs: preview
-    if: ${{ !cancelled() && needs.preview.result == 'success' }}
+    needs: live
     runs-on: ubuntu-latest
     permissions:
       contents: write

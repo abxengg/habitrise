@@ -15,7 +15,7 @@ const iconFor = (link: string) => {
   if (link.includes('program')) return '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>';
   return '<circle cx="12" cy="12" r="4"/>';
 };
-// which page is this? (works with the GitHub Pages sub-folder too)
+// which page is this? (works in a sub-folder too)
 const here = pagePath(Astro.url);
 const isHere = (link: string) => u(link) === here;
 

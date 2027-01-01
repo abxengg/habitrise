@@ -32,9 +32,6 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     env:
-      # the preview copy (GitHub Pages). To serve habitrise.in from there, set the repo variables SITE_URL and BASE_PATH.
-      PREVIEW_SITE_URL: ${{ vars.SITE_URL || 'https://abxengg.github.io' }}
-      PREVIEW_BASE_PATH: ${{ vars.BASE_PATH || '/habitrise' }}
       ASTRO_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,8 +57,8 @@ jobs:
       - run: npm ci
       - name: Check the code
         run: npm run check
-      - name: Build habitrise.in and the preview
-        run: npm run build && npm run build:preview
+      - name: Build the site
+        run: npm run build
       - name: Run every test
         run: >
           node --test --test-timeout=180000
@@ -83,8 +80,3 @@ jobs:
           include-hidden-files: true # .well-known/
           if-no-files-found: error
           retention-days: 7
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: inputs.keep
-        with:
-          path: dist-preview
-          include-hidden-files: true

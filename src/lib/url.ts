@@ -1,5 +1,5 @@
 // Prefix a root-relative path with the site's base path, so the site works both at a domain root
-// (habitrise.in, base "/") and in a sub-folder (GitHub Pages: abxengg.github.io/habitrise/).
+// (habitrise.in, base "/") and in a sub-folder (BASE_PATH in astro.config.mjs).
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const u = (path: string) => base + path;
 
