@@ -11,8 +11,9 @@
     },
     "tag": "Privacy",
     "title": "Your details, handled with care.",
-    "updated": "22 November 2026",
-    "intro": "This policy explains what we collect when you use habitrise.in, join a program or subscribe to our newsletter, why we collect it, and the choices you have. We keep it short and in plain language.",
+    "updated": "1 January 2027",
+    "intro": "This policy explains what we collect when you use habitrise.in, join a program or ask us to tell you when our newsletter starts, why we collect it, and the choices you have. We keep it short and in plain language.",
+    "analyticsNote": "We also count visits and measure how fast our pages load, with Cloudflare Web Analytics. It sets no cookies and does not collect personal data.",
     "sections": [
       {
         "heading": "What we collect",
@@ -25,7 +26,7 @@
         "heading": "How we use it",
         "paragraphs": [
           "To register you for a program, send your payment link, add you to the cohort and its community, and contact you on WhatsApp or email about it.",
-          "To reply when you ask about our services, and to send the newsletter if you subscribed to it.",
+          "To reply when you ask about our services, and to tell you when the newsletter starts if you joined its list.",
           "We never sell your details or share them for anyone else's marketing."
         ]
       },
@@ -40,13 +41,13 @@
       {
         "heading": "How long we keep it",
         "paragraphs": [
-          "We keep registration details for as long as you take part in our programs, and for a reasonable time afterwards for records and accounts. Newsletter details are kept until you unsubscribe."
+          "We keep registration details for as long as you take part in our programs, and for a reasonable time afterwards for records and accounts. Newsletter details are kept until you ask us to remove them."
         ]
       },
       {
         "heading": "Your choices",
         "paragraphs": [
-          "You can ask us to show, correct or delete the details we hold about you at any time, and you can unsubscribe from the newsletter with one click. Write to us and we will act on it promptly."
+          "You can ask us at any time to show, correct or delete the details we hold about you, or to take you off the newsletter list. Write to us and we will act on it promptly."
         ]
       },
       {
