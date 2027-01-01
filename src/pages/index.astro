@@ -28,7 +28,7 @@ const jsonLd = [
       <div class="s-wrap s-hero-grid">
         <div class="s-hero-copy">
           <span class="s-badge">{t(c.hero.badge)}</span>
-          <h1>{c.hero.line1}<br />{c.hero.line2} <mark class="y">{c.hero.line2Highlight}</mark><br />{c.hero.line3} <mark class="b">{c.hero.line3Highlight}</mark></h1>
+          <h1>{c.hero.line1}{' '}<br />{c.hero.line2} <mark class="y">{c.hero.line2Highlight}</mark>{' '}<br />{c.hero.line3} <mark class="b">{c.hero.line3Highlight}</mark></h1>
           <p>{t(c.hero.text)}</p>
           <div class="s-hero-ctas">
             <a href={u('/register')} class="s-btn s-btn-sun">{t(c.hero.primaryButton)}</a>
@@ -86,7 +86,7 @@ const jsonLd = [
             <h3>{c.how.cards[0].title}</h3>
             <p>{t(c.how.cards[0].text)}</p>
             <div class="s-ui s-ui-live">
-              <div class="s-video"><img src={u('/img/founder-hero.webp')} alt="" width="900" height="900" loading="lazy" /><span class="s-live-tag">{c.how.liveTag}</span></div>
+              <div class="s-video"><img src={u(founder.photos.live)} alt="" width="900" height="900" loading="lazy" /><span class="s-live-tag">{c.how.liveTag}</span></div>
               <div class="s-attendees">{c.stories.items.slice(0, 5).map((s, i) => <i aria-hidden="true" style={`background:${avatar(i)}`}>{initials(s.name)}</i>)}<span>{c.how.attendees}</span></div>
             </div>
           </article>
@@ -129,7 +129,7 @@ const jsonLd = [
         </div>
         <!-- the 21-day journey: one marker per day, the chosen level lights up -->
         <div class="s-rail" data-level="0" aria-label={c.program.railLabel} role="img">
-          {c.program.weeks.map((w, wi) => (
+          {c.program.weeks.map((_, wi) => (
             <div class="s-rail-seg" data-seg={wi}>{Array.from({ length: 7 }, (_, d) => <i><span>{wi * 7 + d + 1}</span></i>)}</div>
           ))}
         </div>
@@ -175,9 +175,9 @@ const jsonLd = [
             </div>
           </article>
           <aside class="s-board">
-            <h4>{c.community.leaderboardTitle}</h4>
+            <h3>{c.community.leaderboardTitle}</h3>
             <ol>{c.stories.items.slice(0, 5).map((s, i) => <li><span>{i + 1}</span><i aria-hidden="true" style={`background:${avatar(i)}`}>{initials(s.name)}</i>{s.name.split(' ')[0]}<b>+{212 - i * 17}</b></li>)}</ol>
-            <h4>{c.community.levelsTitle}</h4>
+            <h3>{c.community.levelsTitle}</h3>
             <div class="s-levels">{c.community.levels.map(l => <span><i>{l.level}</i>{l.name}</span>)}</div>
             <p class="s-note">{c.community.note}</p>
           </aside>
@@ -188,7 +188,7 @@ const jsonLd = [
     <!-- founder -->
     <section class="s-sec s-founder" id="founder">
       <div class="s-wrap s-founder-card">
-        <div class="s-founder-img"><img src={u('/img/founder-sitting.webp')} alt={founder.name} width="576" height="1024" loading="lazy" /></div>
+        <div class="s-founder-img"><img src={u(founder.photos.home)} alt={founder.name} width="576" height="1024" loading="lazy" /></div>
         <div>
           <span class="s-eyebrow">{c.founderSection.tag}</span>
           <h2>{c.founderSection.title}</h2>

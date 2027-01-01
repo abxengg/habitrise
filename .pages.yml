@@ -18,6 +18,11 @@ actions:
       message: Everything saved so far goes live on the website in about a minute.
       button: Redeploy
 
+# Saving a page keeps anything in its file that isn't listed below. (By default Pages CMS would delete it.)
+settings:
+  content:
+    merge: true
+
 media:
   input: public/img
   output: /img
@@ -175,6 +180,7 @@ content:
           - { name: ogImageAlt, label: Share image description, type: string }
           - { name: locale, label: Locale, type: string }
           - { name: twitterHandle, label: X/Twitter handle (optional), type: string }
+          - { name: googleVerification, label: Google Search Console code (optional), type: string, description: "Only if you verify with an HTML tag: paste just the part inside content=\"…\". Not needed when the domain is verified by DNS." }
       - name: dates
         label: Dates
         type: object
@@ -195,6 +201,16 @@ content:
           - { name: button, label: Button text, type: string }
           - { name: secondButton, label: Second button text (goes to Join), type: string }
           - { name: hint, label: Small hint under the comic, type: string }
+      - name: linkExpired
+        label: "'Community link expired' page"
+        description: "Members of earlier cohorts land here when an old 48-hour Skool link has run out."
+        type: object
+        fields:
+          - { name: tag, label: Section tag, type: string }
+          - { name: heading, label: Heading, type: string }
+          - { name: text, label: Paragraph, type: text }
+          - { name: whatsappButton, label: WhatsApp button, type: string }
+          - { name: emailButton, label: Email button, type: string }
 
   # ─────────────────────────────── Home page ───────────────────────────────
   - name: home
@@ -207,8 +223,8 @@ content:
         label: SEO
         type: object
         fields:
-          - { name: title, label: Page title (browser tab & Google), type: string }
-          - { name: description, label: Description (Google snippet), type: text, options: { maxlength: 300 } }
+          - { name: title, label: Page title (browser tab & Google), type: string, description: "Best under 60 characters including the ending, so Google shows all of it. Put what people search for first." }
+          - { name: description, label: Description (Google snippet), type: text, options: { maxlength: 300 }, description: "Google shows about 155 characters. Say what it is and why to click." }
       - name: hero
         label: Top section (hero)
         type: object
@@ -388,6 +404,13 @@ content:
       - { name: shortName, label: Short name, type: string }
       - { name: role, label: Role line, type: string }
       - { name: jobTitle, label: Job title (for Google), type: string }
+      - name: photos
+        label: Photos
+        type: object
+        fields:
+          - { name: about, label: Founder page photo, type: image, required: true, description: "Upright photo, about 1000 pixels tall. Use .webp or .jpg under 200 KB so the page stays fast." }
+          - { name: home, label: Home page & Rise & Read photo, type: image, required: true, description: "Upright, background removed (.webp or .png), about 1000 pixels tall, under 200 KB." }
+          - { name: live, label: Small photo in the "live session" card, type: image, required: true, description: "Square, background removed (.webp or .png), about 900 pixels, under 200 KB." }
       - { name: quote, label: Quote, type: text }
       - { name: homeBio, label: Bio on the home page, type: text }
       - { name: bio, label: Experience paragraphs (founder page), type: text, list: true }
@@ -426,8 +449,8 @@ content:
         label: SEO
         type: object
         fields:
-          - { name: title, label: Page title, type: string }
-          - { name: description, label: Description, type: text, options: { maxlength: 300 } }
+          - { name: title, label: Page title, type: string, description: "Best under 60 characters including the ending, so Google shows all of it. Put what people search for first." }
+          - { name: description, label: Description, type: text, options: { maxlength: 300 }, description: "Google shows about 155 characters. Say what it is and why to click." }
       - name: hero
         label: Top section
         type: object
@@ -477,8 +500,8 @@ content:
         label: SEO
         type: object
         fields:
-          - { name: title, label: Page title, type: string }
-          - { name: description, label: Description, type: text, options: { maxlength: 300 } }
+          - { name: title, label: Page title, type: string, description: "Best under 60 characters including the ending, so Google shows all of it. Put what people search for first." }
+          - { name: description, label: Description, type: text, options: { maxlength: 300 }, description: "Google shows about 155 characters. Say what it is and why to click." }
       - name: hero
         label: Top section
         type: object
@@ -570,8 +593,8 @@ content:
         label: SEO
         type: object
         fields:
-          - { name: title, label: Page title, type: string }
-          - { name: description, label: Description, type: text, options: { maxlength: 300 } }
+          - { name: title, label: Page title, type: string, description: "Best under 60 characters including the ending, so Google shows all of it. Put what people search for first." }
+          - { name: description, label: Description, type: text, options: { maxlength: 300 }, description: "Google shows about 155 characters. Say what it is and why to click." }
       - name: hero
         label: Top section
         type: object
@@ -690,8 +713,9 @@ content:
         label: SEO
         type: object
         fields:
-          - { name: title, label: Page title, type: string }
-          - { name: description, label: Description, type: text, options: { maxlength: 300 } }
+          - { name: title, label: Page title, type: string, description: "Best under 60 characters including the ending, so Google shows all of it. Put what people search for first." }
+          - { name: description, label: Description, type: text, options: { maxlength: 300 }, description: "Google shows about 155 characters. Say what it is and why to click." }
+      - { name: startDate, label: Start date (for Google), type: string, description: "Year-month-day, e.g. 2027-01-01. The dates people read are in the texts below: top section, steps, ticket and sign-up form." }
       - name: hero
         label: Top section
         type: object
@@ -856,8 +880,8 @@ content:
             label: SEO
             type: object
             fields:
-              - { name: title, label: Page title, type: string }
-              - { name: description, label: Description, type: text, options: { maxlength: 300 } }
+              - { name: title, label: Page title, type: string, description: "Best under 60 characters including the ending, so Google shows all of it. Put what people search for first." }
+              - { name: description, label: Description, type: text, options: { maxlength: 300 }, description: "Google shows about 155 characters. Say what it is and why to click." }
           - { name: tag, label: Tag, type: string }
           - { name: title, label: Heading, type: string }
           - { name: updated, label: Last updated date, type: string }
@@ -877,8 +901,8 @@ content:
             label: SEO
             type: object
             fields:
-              - { name: title, label: Page title, type: string }
-              - { name: description, label: Description, type: text, options: { maxlength: 300 } }
+              - { name: title, label: Page title, type: string, description: "Best under 60 characters including the ending, so Google shows all of it. Put what people search for first." }
+              - { name: description, label: Description, type: text, options: { maxlength: 300 }, description: "Google shows about 155 characters. Say what it is and why to click." }
           - { name: tag, label: Tag, type: string }
           - { name: title, label: Heading, type: string }
           - { name: updated, label: Last updated date, type: string }

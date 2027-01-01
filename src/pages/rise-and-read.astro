@@ -20,13 +20,13 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'Course',
-    name: c.seo.title,
+    name: c.join.programName,
     description: t(c.seo.description),
     provider: { '@id': abs('/') + '#org' },
     inLanguage: 'en-IN',
     offers: c.pricing.plans.map(pl => ({ '@type': 'Offer', category: pl.name, price: priceNumber(pl.price), priceCurrency: 'INR', availability: 'https://schema.org/PreOrder', url: abs('/rise-and-read') })),
     hasCourseInstance: {
-      '@type': 'CourseInstance', courseMode: 'Online', startDate: '2027-01-01', courseWorkload: 'PT22M',
+      '@type': 'CourseInstance', courseMode: 'Online', startDate: c.startDate, courseWorkload: 'PT22M',
       courseSchedule: { '@type': 'Schedule', repeatFrequency: 'Daily', repeatCount: 21 },
       instructor: { '@type': 'Person', name: founder.name },
     },
@@ -40,7 +40,7 @@ const jsonLd = [
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: settings.brand.name, item: abs('/') },
-      { '@type': 'ListItem', position: 2, name: c.seo.title, item: abs('/rise-and-read') },
+      { '@type': 'ListItem', position: 2, name: settings.header.links.find(l => l.href === '/rise-and-read')?.label ?? c.seo.title, item: abs('/rise-and-read') },
     ],
   },
 ];
@@ -141,7 +141,7 @@ const jsonLd = [
     <!-- coach -->
     <section class="s-sec s-founder">
       <div class="s-wrap s-founder-card">
-        <div class="s-founder-img"><img src={u('/img/founder-sitting.webp')} alt={c.coach.photoAlt} width="576" height="1024" loading="lazy" /></div>
+        <div class="s-founder-img"><img src={u(founder.photos.home)} alt={c.coach.photoAlt} width="576" height="1024" loading="lazy" /></div>
         <div>
           <span class="s-eyebrow">{c.coach.tag}</span>
           <h2>{c.coach.title}</h2>

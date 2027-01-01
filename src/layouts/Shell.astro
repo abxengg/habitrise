@@ -1,8 +1,8 @@
 ---
 // Document shell: every page's <head> — SEO, social cards, icons, structured data.
 // Text comes from the page's "seo" block in src/content/*.json (editable in the CMS).
-import { u } from '../lib/url';
-import { settings, t } from '../lib/content';
+import { u, pagePath } from '../lib/url';
+import { settings, founder, t } from '../lib/content';
 
 interface Props {
   title?: string;            // page title; the site suffix is added unless `fullTitle` is set
@@ -21,7 +21,9 @@ const { title, fullTitle = false, description = s.defaultDescription, fonts, the
 const pageTitle = title ? t(fullTitle ? title : title + s.titleSuffix) : t(s.defaultTitle);
 const desc = t(description);
 const site = Astro.site ?? new URL(s.siteUrl);
-const canonical = new URL(Astro.url.pathname, site).href;
+const canonical = new URL(pagePath(Astro.url), site).href;
+// Only the real address belongs in Google. The preview copy (abxengg.github.io) would compete with it.
+const hidden = noindex || site.host !== new URL(s.siteUrl).host;
 const ogImage = new URL(u(image || s.ogImage), site).href;
 const ogAlt = imageAlt || s.ogImageAlt;
 const home = new URL(u('/'), site).href;
@@ -36,7 +38,8 @@ const org = {
   url: home,
   logo: new URL(u('/img/brand/mark-black.png'), site).href,
   email: settings.contact.email,
-  sameAs: Object.values(settings.socials),
+  founder: { '@type': 'Person', name: founder.name, url: new URL(u('/about'), site).href },
+  sameAs: Object.values(settings.socials).filter(Boolean),
   contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: settings.contact.email, url: settings.contact.whatsapp, availableLanguage: ['English', 'Tamil'] },
 };
 const website = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': home + '#website', name: settings.brand.name, url: home, publisher: { '@id': home + '#org' }, inLanguage: 'en-IN' };
@@ -61,10 +64,11 @@ const schemas = [org, website, ...jsonLd];
     <meta name="designer" content="ABX · https://theabx.in" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="author" type="text/plain" href={u('/humans.txt')} />
-    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
+    <meta name="robots" content={hidden ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
     <link rel="canonical" href={canonical} />
+    {s.googleVerification && <meta name="google-site-verification" content={s.googleVerification} />}
     <meta name="theme-color" content={themeColor} />
-    <link rel="icon" type="image/png" href={u('/favicon.png')} />
+    <link rel="icon" type="image/png" sizes="96x96" href={u('/favicon.png')} />
     <link rel="apple-touch-icon" href={u('/apple-touch-icon.png')} />
     <link rel="manifest" href={u('/site.webmanifest')} />
     <link rel="sitemap" type="application/xml" href={u('/sitemap.xml')} />

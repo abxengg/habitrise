@@ -2,7 +2,7 @@
 // Top menu (desktop/tablet) + app-style tab bar (phones). Links come from Site settings → Top menu.
 // The page you're on gets an amber ✱ in the menu and lights up in the tab bar.
 import Brand from './Brand.astro';
-import { u } from '../../lib/url';
+import { u, pagePath } from '../../lib/url';
 import { settings, href } from '../../lib/content';
 const h = settings.header;
 
@@ -17,7 +17,7 @@ const iconFor = (link: string) => {
 };
 // which page is this? (works with the GitHub Pages sub-folder too)
 const clean = (p: string) => p.replace(/\/+$/, '') || '/';
-const here = clean(Astro.url.pathname);
+const here = pagePath(Astro.url);
 const isHere = (link: string) => !link.includes('#') && !/^https?:/.test(link) && clean(u(link)) === here;
 
 const navLinks = h.links.filter(l => l.inNav !== false);

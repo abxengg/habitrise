@@ -11,12 +11,14 @@
     "student": {
       "label": "Students",
       "price": 399,
-      "note": "School & college students. You'll be asked for your college or school name."
+      "note": "School & college students. You'll be asked for your college or school name.",
+      "paymentUrl": ""
     },
     "others": {
       "label": "Professionals",
       "price": 699,
-      "note": "Working professionals, entrepreneurs, career builders."
+      "note": "Working professionals, entrepreneurs, career builders.",
+      "paymentUrl": ""
     },
     "includes": [
       "21 days of LIVE 6 AM sessions",
@@ -207,13 +209,15 @@
   },
   "seo": {
     "siteUrl": "https://habitrise.in",
-    "defaultTitle": "HabitRise | Build the System — The 21-Day 6 AM Habit Challenge",
+    "defaultTitle": "HabitRise: The 21-Day 6 AM Habit Challenge",
     "titleSuffix": " | HabitRise",
-    "defaultDescription": "Join HabitRise, India's 21-day live 6 AM habit challenge. Master the S.A.V.E.R.S morning routine with live Zoom sessions and a private Skool community.",
+    "defaultDescription": "Build a morning routine that lasts. HabitRise is a live 21-day habit challenge with 6 AM Zoom sessions, six daily habits and a private Skool community.",
     "keywords": "habit challenge, 6 AM routine, morning routine, S.A.V.E.R.S, miracle morning India, discipline course, habit coach Tamil Nadu, productivity for students, HabitRise",
     "ogImage": "/og-image.png",
     "ogImageAlt": "HabitRise — Build the system. The 21-day 6 AM habit challenge.",
-    "locale": "en_IN"
+    "locale": "en_IN",
+    "twitterHandle": "",
+    "googleVerification": ""
   },
   "dates": {
     "nextCohortPrefix": "Monday, ",
@@ -230,5 +234,12 @@
     "button": "Back to HabitRise",
     "secondButton": "Join the challenge",
     "hint": "Tap the clock to wake it up."
+  },
+  "linkExpired": {
+    "tag": "Community access",
+    "heading": "This invitation link has expired",
+    "text": "Community links work for 48 hours. Your seat is still yours. Message us and we'll send you a new one.",
+    "whatsappButton": "Message us on WhatsApp",
+    "emailButton": "Email us"
   }
 }

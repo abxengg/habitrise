@@ -1,0 +1,10 @@
+{
+  // Cloudflare hosting for habitrise.in: just the files in dist/, no server code. Deployed by .github/workflows/pages.yml.
+  "$schema": "https://unpkg.com/wrangler@4.173.1/config-schema.json",
+  "name": "habitrise",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

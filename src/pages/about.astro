@@ -22,7 +22,7 @@ const jsonLd = [
       alternateName: founder.shortName,
       jobTitle: founder.jobTitle,
       description: t(founder.homeBio),
-      image: abs('/img/founder-about.webp'),
+      image: abs(founder.photos.about),
       worksFor: { '@id': abs('/') + '#org' },
       sameAs: [settings.socials.linkedin, settings.socials.youtube],
       knowsAbout: ['Habit formation', 'Morning routines', 'Productivity', 'Career counselling', 'Project management'],
@@ -54,7 +54,7 @@ const jsonLd = [
           </div>
         </div>
         <div class="s-ab-photo">
-          <img src={u('/img/founder-about.webp')} alt={c.hero.photoAlt} width="574" height="1024" fetchpriority="high" />
+          <img src={u(founder.photos.about)} alt={c.hero.photoAlt} width="574" height="1024" fetchpriority="high" />
           <span class="s-sticker s1">{c.hero.stickerTop}</span>
           <span class="s-sticker s3">{c.hero.stickerBottom}</span>
         </div>
@@ -75,11 +75,11 @@ const jsonLd = [
         </div>
         <aside class="s-ab-side">
           <div class="s-ab-card">
-            <h4>{c.side.experienceTitle}</h4>
+            <h3>{c.side.experienceTitle}</h3>
             {founder.bio.map(p => <p>{t(p)}</p>)}
           </div>
           <div class="s-ab-card">
-            <h4>{c.side.educationTitle}</h4>
+            <h3>{c.side.educationTitle}</h3>
             <ul>{founder.education.map(e => <li>{e}</li>)}</ul>
             <div class="s-creds">{founder.credentials.map((cr, i) => <span style={`--c:${chipColors[i % 5]}`}>{cr}</span>)}</div>
           </div>
@@ -94,7 +94,7 @@ const jsonLd = [
           {founder.coaching.map((co, i) => <article class={`s-card ${tones[i % 4]}`}><h3>{co.title}</h3><p>{t(co.text)}</p></article>)}
         </div>
         <ol class="s-ab-journey">
-          {founder.journey.map((j, i) => <li><span>0{i + 1}</span><div><h4>{j.title}</h4><p>{t(j.text)}</p></div></li>)}
+          {founder.journey.map((j, i) => <li><span>0{i + 1}</span><div><h3>{j.title}</h3><p>{t(j.text)}</p></div></li>)}
         </ol>
       </div>
     </section>

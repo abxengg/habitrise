@@ -47,7 +47,7 @@ you scroll down (and return when you scroll up), and the three contact buttons f
  Client presses "Redeploy site" ─────▶ GitHub Actions: build → deploy → release vX.Y.Z
                                               │
                                               ▼
-                                   Website (GitHub Pages / habitrise.in)
+                       habitrise.in (Cloudflare) + preview (GitHub Pages)
                                               │
  Visitor submits a form ──────────────▶ Google Apps Script ──▶ Google Sheet row + email
                                               │
@@ -107,12 +107,14 @@ live.
 
 Every deploy is a **release**:
 
-1. The site is built and deployed to GitHub Pages.
+1. The site is built and published to **habitrise.in** on Cloudflare, and to the preview at
+   <https://abxengg.github.io/habitrise/>, which is hidden from Google. Until the `CLOUDFLARE_API_TOKEN` secret is set,
+   only the preview is updated.
 2. `package.json` moves to the next patch version (1.0.5 → 1.0.6 …), committed as **"Release vX.Y.Z"**.
 3. That commit is tagged `vX.Y.Z`. The tag message says who deployed and lists every change it published.
 
 A Redeploy with nothing new publishes again without creating a version. Developers can also run the
-**Deploy to GitHub Pages** workflow from the repo's **Actions** tab. Pushing code does **not** deploy by itself. For a
+**Deploy the website** workflow from the repo's **Actions** tab. Pushing code does **not** deploy by itself. For a
 bigger version jump (`v1.1.0`, `v2.0.0`), push that tag by hand; the count continues from there.
 
 Workflow: [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
@@ -182,8 +184,8 @@ The site is static (no server or database to break into), and the parts that tak
   [`integrations/csp.mjs`](integrations/csp.mjs). Only the site's own scripts can run (each inline script is
   fingerprinted), so injected `<script>` tags, `onerror=` style handlers and scripts from other sites are blocked.
   Forms can only send data to the Google Apps Script receiver, and plugins, `<base>` tricks and plain-http loads are
-  blocked too. GitHub Pages can't send security headers, so the policy is a `<meta>` tag; `frame-ancestors` (anti-
-  framing) needs the habitrise.in host or a proxy to add it as a header.
+  blocked too. The policy is a `<meta>` tag so it works on any host. On Cloudflare, real headers add anti-framing, HTTPS-only
+  and `nosniff` ([`integrations/hosting.mjs`](integrations/hosting.mjs)).
 - **No raw HTML from content:** all CMS text is escaped when rendered; live previews use `textContent`.
 - **Safe links:** any CMS link that isn't a site path, `#anchor`, `http(s)`, `mailto:` or `tel:` becomes `#`
   (`href()` in `src/lib/content.ts`), and the payment redirect only follows `https://` links.
@@ -245,16 +247,56 @@ Only Google accounts the submissions Sheet is shared with can see it. Open it:
 
 ## SEO
 
-- Per-page title and description from each page's **SEO** block in the CMS, with defaults in Site settings → SEO.
-- Canonical URLs, `en-IN`, Open Graph and Twitter cards, and a price-free 1200×630 share image (`public/og-image.png`).
-  Re-render it with `node scripts/ads/render.mjs`.
-- Structured data (JSON-LD): Organization, WebSite, Course with both offers (on `/register`), FAQPage, founder
-  ProfilePage, Services, Breadcrumbs.
-- `/sitemap.xml`, `/robots.txt`, `/.well-known/security.txt`, web manifest, favicons, a "skip to content" link and a
-  custom 404.
-- On the GitHub Pages preview the site sits in a sub-folder, where crawlers ignore `robots.txt`. It takes full effect
-  once `habitrise.in` points at the site; then submit `https://habitrise.in/sitemap.xml` in Google Search Console.
+- **One address per page**, without a slash at the end (`/register`). Links, canonical tags, the sitemap and the previous
+  site all agree, so Google never has to follow a redirect inside the site.
+- **Old pages carry over.** `/join`, `/program` and `/testimonials` from the previous site send visitors and Google to
+  their new places with a permanent redirect (`moved` in [`astro.config.mjs`](astro.config.mjs)). Keep them for at least a
+  year. `/legal/community-link-expired` still works too, because the old sign-up emails link to it.
+- **Titles and descriptions** come from each page's **SEO** block in the CMS. Titles fit in about 60 characters and
+  descriptions in about 155, which is what Google shows.
+- **Only habitrise.in is in Google.** Any other copy, such as the GitHub Pages preview, tells search engines to stay away.
+- **Sitemap** (`/sitemap.xml`) with the date each page's content last changed, taken from git.
+- Structured data (JSON-LD): Organization, WebSite, Course with both offers, founder ProfilePage, Services, Breadcrumbs and
+  FAQPage. Google stopped showing FAQ and course boxes in results; other search engines and assistants still read them.
+- `en-IN`, Open Graph and Twitter cards, a price-free 1200×630 share image (`public/og-image.png`; re-render it with
+  `node scripts/ads/render.mjs`), `/robots.txt`, `/.well-known/security.txt`, web manifest, icons and a custom 404.
 - No star-rating markup: the 4.9/5 figure has no verifiable review data behind it.
+
+Lighthouse (phone), 1 January 2027: performance 99, accessibility 100, best practices 100, SEO 100 on `/`, `/register`,
+`/rise-and-read` and `/about`.
+
+---
+
+## Going live on habitrise.in
+
+The previous site is on **Vercel** and its sign-up server is on Render, so moving the domain doesn't stop that server.
+
+**Before**
+
+1. Export the member list and finish pending payments in the old system.
+2. Cloudflare: create a token with the account permissions *Workers Scripts: Edit* and *Account Settings: Read*. Save it in
+   this repo as the secret `CLOUDFLARE_API_TOKEN` (Settings → Secrets and variables → Actions).
+3. Press **Redeploy site** and check the `workers.dev` address in the run's summary.
+
+**Switch**
+
+4. Cloudflare → **Add a domain** → `habitrise.in`. Compare the DNS records it finds with the ones at the current provider,
+   above all **MX** and **TXT** if anyone uses an `@habitrise.in` email. Turn off DNSSEC at the registrar if it's on.
+5. At the registrar, replace the nameservers with the two Cloudflare gives you. Usually minutes, sometimes a day.
+6. When the domain is active: delete the old A/CNAME records for `habitrise.in` and `www`. Then open Workers → `habitrise` →
+   Settings → Domains & Routes → Add → Custom domain → `habitrise.in`.
+7. `www`: Cloudflare → Rules → Redirect Rules → template **Redirect from WWW to root** (301), with a proxied `www` record.
+
+**After**
+
+8. Check `/`, `/join` (goes to `/register`), a test registration and the phone layout.
+9. Google Search Console: add `habitrise.in` as a **Domain** property (one TXT record), submit
+   `https://habitrise.in/sitemap.xml`, and ask for indexing of the home page, `/register` and `/rise-and-read`.
+10. Leave the Vercel project in place for a few weeks. To undo the switch, put the old nameservers back.
+
+**If Cloudflare has to wait:** set the repo variables `SITE_URL=https://habitrise.in` and `BASE_PATH=/`, add the custom
+domain in Settings → Pages, point the domain's A records at GitHub Pages and Redeploy. This works for a short while, but
+GitHub doesn't allow business sites on Pages long term, and old links use redirect pages instead of real 301s.
 
 ---
 
@@ -299,10 +341,9 @@ npm run preview    # serve dist/
 | Ads + share image | `scripts/ads/*.html`, rendered by `scripts/ads/render.mjs` |
 | Deploy and release | `.github/workflows/pages.yml` |
 
-**Base path:** GitHub Pages serves the site under `/habitrise/`, so internal links and images go through `u()`
-(`src/lib/url.ts`) or `href()`. The workflow sets `SITE_URL=https://abxengg.github.io` and `BASE_PATH=/habitrise`; a
-plain build targets `https://habitrise.in` at the root. When the domain goes live, change those two values in the
-workflow and set the custom domain in the repo's **Settings → Pages**.
+**Base path:** the preview on GitHub Pages lives under `/habitrise/`, so internal links and images go through `u()`
+(`src/lib/url.ts`) or `href()`. The workflow builds it with `SITE_URL=https://abxengg.github.io` and
+`BASE_PATH=/habitrise`; a plain build targets `https://habitrise.in` at the root.
 
 ---
 
@@ -318,8 +359,10 @@ workflow and set the custom domain in the repo's **Settings → Pages**.
 - [ ] Confirm the member stories are from real members (copied from the old site)
 - [ ] Replace the placeholder Services copy and the illustrative Skool card and leaderboard with real details
 - [ ] Founder to review the story text (👤 Founder in the CMS)
-- [ ] Point **habitrise.in** at the site, update the workflow's `SITE_URL` / `BASE_PATH`, and submit the sitemap in
-      Google Search Console
+- [ ] Rise & Read: after 1 January 2027, update the start date and the "before 1 January" and "January cohort" texts, or close sign-ups
+- [ ] Rise & Read: students are told to use a code, but the form has no place to enter one
+- [ ] Newsletter: choose who sends the weekly letter and how people unsubscribe; both are promised on the site
+- [ ] Follow **Going live on habitrise.in** above
 
 ---
 

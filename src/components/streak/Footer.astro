@@ -42,7 +42,7 @@ const external = (h: string) => /^https?:/.test(h);
       <Brand tone="light" tagline class="s-brand-big" />
       <div class="s-foot-cols">
         {f.columns.map(c => (
-          <div><h4>{c.title}</h4>{c.links.map(l => <a href={href(l.href)} target={external(l.href) ? '_blank' : undefined} rel={external(l.href) ? 'noopener' : undefined}>{l.label}</a>)}</div>
+          <div><h3>{c.title}</h3>{c.links.map(l => <a href={href(l.href)} target={external(l.href) ? '_blank' : undefined} rel={external(l.href) ? 'noopener' : undefined}>{l.label}</a>)}</div>
         ))}
       </div>
     </div>
