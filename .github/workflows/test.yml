@@ -1,0 +1,90 @@
+name: Tests
+# Builds the site and runs every test in tests/. Runs on every push, including each save in the CMS, and as the first step of
+# every deploy (pages.yml): if anything fails there, nothing is published and the site that is live stays as it is.
+
+on:
+  push:
+    branches: ['**']
+  workflow_call:
+    inputs:
+      keep:
+        description: Keep the tested files, so the deploy publishes exactly those
+        type: boolean
+        default: false
+    outputs:
+      version:
+        description: The release number in the footer of the tested files
+        value: ${{ jobs.test.outputs.version }}
+
+permissions:
+  contents: read
+
+concurrency:
+  # a newer save replaces the run of an older one; the run inside a deploy is never cancelled
+  group: tests-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      # the preview copy (GitHub Pages). To serve habitrise.in from there, set the repo variables SITE_URL and BASE_PATH.
+      PREVIEW_SITE_URL: ${{ vars.SITE_URL || 'https://abxengg.github.io' }}
+      PREVIEW_BASE_PATH: ${{ vars.BASE_PATH || '/habitrise' }}
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the sitemap's dates and the release number come from git
+          persist-credentials: false
+      - name: Work out this release's version (shown in the footer)
+        id: version
+        run: |
+          tagged=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)
+          if [ -n "$tagged" ]; then v="$tagged"; else
+            last=$(git tag --list 'v*.*.*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)
+            IFS=. read -r major minor patch <<< "${last:-v1.0.0}"
+            v="${major}.${minor}.$((patch + 1))"
+          fi
+          echo "SITE_VERSION=$v" >> "$GITHUB_ENV"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Building $v"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check the code
+        run: npm run check
+      - name: Build habitrise.in and the preview
+        run: npm run build && npm run build:preview
+      - name: Run every test
+        run: >
+          node --test --test-timeout=180000
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tests/helpers/summary.mjs --test-reporter-destination="$GITHUB_STEP_SUMMARY"
+          tests/*.test.mjs
+
+      # only for a deploy: keep the tested files, with their checksums
+      - name: Note the checksums of the tested files
+        if: inputs.keep
+        run: (cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum) > dist.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.keep
+        with:
+          name: site
+          path: |
+            dist
+            dist.sha256
+          include-hidden-files: true # .well-known/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: inputs.keep
+        with:
+          path: dist-preview
+          include-hidden-files: true

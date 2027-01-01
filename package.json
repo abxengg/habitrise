@@ -8,7 +8,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "build:preview": "SITE_URL=${PREVIEW_SITE_URL:-https://abxengg.github.io} BASE_PATH=${PREVIEW_BASE_PATH:-/habitrise} astro build --outDir dist-preview",
+    "test": "npm run check && npm run build && npm run build:preview && npm run test:only",
+    "test:only": "node --test --test-timeout=180000 tests/*.test.mjs"
   },
   "dependencies": {
     "astro": "7.4.7"
@@ -16,6 +19,14 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@types/node": "22.20.8",
-    "typescript": "5.9.3"
+    "axe-core": "4.14.1",
+    "parse5": "8.1.1",
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3",
+    "wrangler": "4.173.1",
+    "yaml": "2.9.1"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }

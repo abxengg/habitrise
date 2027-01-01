@@ -1,7 +1,8 @@
 name: Deploy form receiver (Google Apps Script)
 # When scripts/google-apps-script/ changes on main (or when run by hand from the Actions tab), this uploads
 # Code.gs + appsscript.json to the Apps Script project and updates the existing web-app deployment, so the
-# /exec URL the website uses never changes.
+# /exec URL the website uses never changes. It is tested first (tests/receiver.test.mjs); if a test fails, the receiver that is
+# live stays as it is.
 #
 # Repo secrets (Settings → Secrets and variables → Actions):
 #   CLASPRC_JSON          contents of ~/.clasprc.json after `npx @google/clasp login` (the Sheet owner's account)
@@ -27,10 +28,19 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+
+      - name: Test the form receiver
+        run: >
+          node --test --test-timeout=60000
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tests/helpers/summary.mjs --test-reporter-destination="$GITHUB_STEP_SUMMARY"
+          tests/receiver.test.mjs
 
       - name: Check the secrets are set
         env:
@@ -81,7 +91,7 @@ jobs:
         run: |
           out=$(curl -sL --max-time 30 "https://script.google.com/macros/s/$APPS_SCRIPT_DEPLOYMENT_ID/exec")
           echo "$out"
-          echo "$out" | grep -q '"ok":true' || { echo "::error::The web app did not answer as expected"; exit 1; }
+          grep -q '"ok":true' <<< "$out" || { echo "::error::The web app did not answer as expected"; exit 1; }
 
       - name: Remove the sign-in file
         if: always()
